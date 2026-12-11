@@ -27,8 +27,9 @@ class Settings:
     redis_url: str = field(default_factory=lambda: _env("REDIS_URL"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8021"))      # 인가 서버
     resource_uri: str = field(default_factory=lambda: _env("RESOURCE_URI", "https://buddypick.local/api"))
-    # 시연 기준일. 입사일 기준 D+N·연차·수습 종료일이 이 날짜로 계산된다(테스트·평가가 날짜에 흔들리지 않게 고정)
-    today: dt.date = field(default_factory=lambda: dt.date.fromisoformat(_env("BUDDY_TODAY", "2027-04-20")))
+    # 오늘 날짜. 화면·API 는 실제 오늘을 쓰고, 테스트·평가는 BUDDY_TODAY=2027-04-20 으로 고정해 결과가 날짜에 흔들리지 않게 한다
+    today: dt.date = field(default_factory=lambda: dt.date.fromisoformat(_env("BUDDY_TODAY")) if _env("BUDDY_TODAY")
+                           else dt.date.today())
     # 토큰 버킷 (Day010): 순간 10회까지 허용, 이후 초당 0.5회씩 충전
     bucket_capacity: int = 10
     bucket_refill_per_sec: float = 0.5

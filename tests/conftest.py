@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("BUDDY_TODAY", "2027-04-20")  # 날짜 계산 테스트를 고정 — app 을 import 하기 전에 정한다
+
 from urllib.parse import parse_qs, urlparse
 
 import jwt

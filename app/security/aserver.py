@@ -62,12 +62,18 @@ def hash_pw(pw: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", pw.encode(), _SALT, 100_000).hex()
 
 
+def days_ago(n: int) -> str:
+    """시연 신입의 입사일은 오늘 기준 상대 날짜다 — 언제 열어도 김모란은 입사 49일째, 이오리는 78일째."""
+    import datetime as dt
+    return (settings.today - dt.timedelta(days=n)).isoformat()
+
+
 # 시연 계정(비밀번호 demo1234). 계정 원장은 인가 서버만 가진다 — 리소스 서버는 토큰만 믿는다.
 USERS = {
     "kim.new": {"name": "김모란", "emp_no": "G27031", "division": "개발본부", "dept": "플랫폼개발팀", "grade": "사원",
-                "status": "수습", "hire_date": "2027-03-02", "pw": hash_pw("demo1234")},
+                "status": "수습", "hire_date": days_ago(49), "pw": hash_pw("demo1234")},
     "lee.sales": {"name": "이오리", "emp_no": "G27020", "division": "영업본부", "dept": "영업지원팀", "grade": "선임",
-                  "status": "정규", "hire_date": "2027-02-01", "pw": hash_pw("demo1234")},
+                  "status": "정규", "hire_date": days_ago(78), "pw": hash_pw("demo1234")},
     "hong.lead": {"name": "홍기흥", "emp_no": "G19071", "division": "개발본부", "dept": "플랫폼개발팀", "grade": "팀장",
                   "status": "정규", "hire_date": "2019-07-01", "pw": hash_pw("demo1234")},
     "park.hr": {"name": "박미금", "emp_no": "G21040", "division": "경영지원본부", "dept": "인사팀", "grade": "책임",

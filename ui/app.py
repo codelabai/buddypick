@@ -1,4 +1,4 @@
-"""buddypick 화면 — '사내 생활 플래너'. (Day020 Streamlit 채팅 UI, Day008 SSE 수신, Day009·010 OAuth/OIDC 클라이언트)
+"""buddypick 화면 — '펼친 플래너'. (Day020 Streamlit 채팅 UI, Day008 SSE 수신, Day009·010 OAuth/OIDC 클라이언트)
 
 실행: streamlit run ui/app.py
 API(:8020)·인가 서버(:8021)가 떠 있지 않으면 boot_api() 가 두 서버를 자식 프로세스로 띄운다(Streamlit Cloud 대응).
@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.append(str(Path(__file__).resolve().parent))  # buddyviz 용. 뒤에 붙여야 ui/app.py 가 app 패키지를 가리지 않는다
 
-from buddyviz import (ASSETS, ROUTE_LABEL, avatar_img, avatar_uri, desk_calendar, gauge, icon, id_badge,  # noqa: E402
-                      mark, planner_hero, ring, stamp)
+from buddyviz import (ASSETS, ROUTE_LABEL, avatar_img, gauge, icon, id_badge, kdate, mark, mini_badge, ring,  # noqa: E402
+                      stamp, tearoff, welcome_letter)
 
 API = os.getenv("API_URL", "http://127.0.0.1:8020")  # localhost 는 Windows 에서 IPv6(::1) 시도로 호출마다 수 초 지연된다
 AS_URL = os.getenv("AS_URL", "http://127.0.0.1:8021")
@@ -321,8 +321,9 @@ def render_sources(cites: list[dict]) -> None:
 
 
 def render_result(meta: dict, answer: str, followups: bool = False) -> None:
-    route = "cache" if meta.get("cached") else (meta.get("route") or "policy")
-    st.markdown(f"<div class='meta-row'><span class='route {route}'>{icon(route, 16)}{ROUTE_LABEL[route]}</span>"
+    route = meta.get("route") or "policy"
+    cache = f"<span class='route cache'>{icon('cache', 14)}캐시 적중</span>" if meta.get("cached") else ""
+    st.markdown(f"<div class='meta-row'><span class='route {route}'>{icon(route, 16)}{ROUTE_LABEL[route]}</span>{cache}"
                 f"<span class='ms'>{meta.get('ms', '')}ms · {meta.get('model', '')}</span></div>", unsafe_allow_html=True)
     if meta.get("rewritten"):
         st.markdown(f"<div class='ctx'>{icon('people', 14)}앞 대화에 이어서 <b>{html.escape(meta.get('context_topic') or '')}</b> 이야기로 이해했어요"
@@ -353,105 +354,58 @@ def render_result(meta: dict, answer: str, followups: bool = False) -> None:
                     st.rerun()
 
 
-# ======================================================================= 상단 헤더
-def topnav() -> None:
-    h = health()
+# ======================================================================= 로그인: 펼친 다이어리
+def system_popover(h: dict, key_ok: str = "sys_ok", key_warn: str = "sys_warn") -> None:
     ok = h.get("status") == "ok"
-    today = dt.date.fromisoformat(h.get("today", "2027-04-20"))
-    with st.container(key="topnav"):
-        if ss.token:
-            cols = st.columns([3.2, 2.2, 1.9, 1.25, 2.05], vertical_alignment="center")
-        else:
-            cols = st.columns([3.2, 2.2, 3.15, 1.25], vertical_alignment="center")
-        cols[0].markdown(f"<div class='brand'>{mark(40)}<div class='wm'><b>buddy<i>pick</i></b>"
-                         "<small>가람소프트 신입 온보딩 버디</small></div></div>", unsafe_allow_html=True)
-        days = (today - dt.date.fromisoformat(ss.user["hire_date"])).days if ss.token else 0
-        sub = ("오늘의 출근 기록" if not ss.token else f"입사 D+{days}" if days <= 365 else f"근속 {days // 365}년 차")
-        cols[1].markdown(desk_calendar(today, sub), unsafe_allow_html=True)
-        if ss.token:
-            try:
-                o = api("GET", "/onboarding").json()
-                newbie = o["day_n"] <= 365
-                prog = (f"<div class='navprog'>{ring(o['progress'], 40, 5)}<div class='t'><b>온보딩 {o['done']}/{o['total']}</b>"
-                        f"<span>{'수습 D-' + str(o['probation']['days_left']) if o['probation'].get('days_left') is not None else '정규직'}</span></div></div>"
-                        if newbie else f"<div class='navprog'>{icon('people', 26)}<div class='t'><b>{ss.user['grade']}</b><span>근속 {o['day_n'] // 365}년</span></div></div>")
-            except Exception:
-                prog = ""
-            cols[2].markdown(prog, unsafe_allow_html=True)
-        with cols[3].container(key="sys_ok" if ok else "sys_warn"), st.popover("정상" if ok else "점검", width="stretch"):
-            g = h.get("graph") or {}
-            st.markdown("<div class='side-t'>시스템 상태</div>", unsafe_allow_html=True)
-            for label, state, sub in [("리소스 API", ok, f"boot: {BOOT}"), ("언어 모델", not str(h.get("model", "")).startswith("mock"), h.get("model") or "-"),
-                                      ("검색 색인", bool(h.get("chunks")), f"문서 {h.get('docs', 0)}종 · 청크 {h.get('chunks', 0)}개"),
-                                      ("절차 그래프", bool(g), f"과제 {g.get('tasks', 0)} · 관계 {g.get('edges', 0)}"),
-                                      ("대화 기록", True, h.get("memory") or "-")]:
-                st.markdown(f"<div style='display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)'>"
-                            f"<div><b style='font-size:13.5px'>{label}</b><div class='hint'>{html.escape(str(sub))}</div></div>"
-                            f"<span class='chip {'ok' if state else 'warn'}' style='align-self:center'>{'정상' if state else '대체 동작'}</span></div>",
-                            unsafe_allow_html=True)
-        if ss.token:
-            p = persona()
-            with cols[4].container(key="acct"):
-                st.markdown(f"<style>.st-key-acct{{--avatar:url({avatar_uri(p['avatar'])})}}</style>", unsafe_allow_html=True)
-                with st.popover(f"{ss.user['name']} · {ss.user['grade']}", width="stretch"):
-                    account_menu(p)
-
-
-def account_menu(p: dict) -> None:
-    u = ss.user
-    st.markdown(f"<div style='display:flex;gap:12px;align-items:center;margin-bottom:10px'>{avatar_img(p['avatar'], 48)}"
-                f"<div><b style='font-size:16px'>{u['name']}</b><div class='hint'>{u['division']} · {u['dept']} · {u['grade']} · {u['status']}</div>"
-                f"<div class='hint'>사번 {u['emp_no']} · 입사 {u['hire_date']}</div></div></div>"
-                "<div class='hint' style='font-weight:700;margin:4px 0'>토큰 클레임 = 권한을 정하는 내 속성</div>"
-                + "".join(f"<span class='pol'>{k}={u[v]}</span>" for k, v in (("본부", "division"), ("부서", "dept"), ("직급", "grade"), ("고용", "status")))
-                + "<div class='hint' style='font-weight:700;margin:8px 0 4px'>허용 범위 (scope)</div>"
-                + "".join(f"<span class='chip info' style='margin-right:4px'>{s}</span>" for s in ss.oauth["scope"].split()), unsafe_allow_html=True)
-    with st.expander("로그인 경로 — OAuth 2.1 · PKCE · OIDC"):
-        for i, (name, detail) in enumerate(ss.oauth["steps"], 1):
-            st.markdown(f"<div class='hint'><b>{i}. {name}</b> — {html.escape(detail)}</div>", unsafe_allow_html=True)
-    a, b = st.columns(2)
-    if a.button("대화 지우기", width="stretch"):
-        api("DELETE", "/history")
-        ss.messages, ss.last = [], None
-        st.rerun()
-    if b.button("퇴근하기", type="primary", width="stretch"):
-        for k in ("token", "user", "oauth", "last", "pending"):
-            ss[k] = None
-        ss.messages, ss.audit_try = [], False
-        st.rerun()
-
-
-# ======================================================================= 랜딩(로그인)
-def login_view() -> None:
-    topnav()
-    h = health()
-    st.markdown(
-        "<div class='hero'><div>"
-        "<span class='eyebrow'><b>RAG</b>신입사원 온보딩 지식 도우미</span>"
-        "<h1>입사 첫날부터,<br>옆자리에 <mark>버디</mark>가 있어요.</h1>"
-        "<p class='lead'>취업규칙(HWP)·복리후생·IT 가이드·팀 업무 문서를 <b>내 본부·직급·고용 상태</b>에 맞게 찾아 출처와 함께 답합니다. "
-        "연차와 수습 종료일은 내 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결해 드려요.</p>"
-        "<div class='stats'>"
-        f"<div><b>{h.get('docs', 15)}종</b><span>사내 문서 · 7가지 형식</span></div>"
-        "<div><b>HWP</b><span>바이너리까지 직접 파싱</span></div>"
-        "<div><b>25/25</b><span>골든셋 통과</span></div>"
-        "<div><b>0건</b><span>권한 밖 정보 유출</span></div></div></div>"
-        f"<div>{planner_hero()}</div></div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='sec-t'>{icon('people', 26)}사원증을 골라 출근하기</div>"
-                "<p class='sec-d'>같은 질문도 사원증의 <b>본부·직급·고용 상태</b>에 따라 보이는 문서와 답이 달라져요. 두 사람으로 번갈아 물어보세요.</p>",
-                unsafe_allow_html=True)
-    cols = st.columns(4, gap="medium")
-    for col, p in zip(cols, PERSONAS):
-        with col, st.container(key=f"person_{p['avatar']}"):
-            can = "".join(f"<div>{icon('check', 15)}<span>{html.escape(x)}</span></div>" for x in p["can"])
-            cannot = "".join(f"<div class='no'>{icon('lock', 15)}<span>{html.escape(x)}</span></div>" for x in p["cannot"])
-            st.markdown(f"{id_badge(p)}<div class='can'><div class='hint' style='font-weight:700'>{html.escape(p['line'])}</div>{can}{cannot}</div>",
+    with st.container(key=key_ok if ok else key_warn), st.popover("시스템 정상" if ok else "점검 중", width="stretch"):
+        g = h.get("graph") or {}
+        st.markdown("<div class='side-t'>시스템 상태</div>", unsafe_allow_html=True)
+        for label, state, sub in [("리소스 API", ok, f"boot: {BOOT}"), ("언어 모델", not str(h.get("model", "")).startswith("mock"), h.get("model") or "-"),
+                                  ("검색 색인", bool(h.get("chunks")), f"문서 {h.get('docs', 0)}종 · 청크 {h.get('chunks', 0)}개"),
+                                  ("절차 그래프", bool(g), f"과제 {g.get('tasks', 0)} · 관계 {g.get('edges', 0)}"),
+                                  ("대화 기록", True, h.get("memory") or "-")]:
+            st.markdown(f"<div style='display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)'>"
+                        f"<div><b style='font-size:13.5px'>{label}</b><div class='hint'>{html.escape(str(sub))}</div></div>"
+                        f"<span class='chip {'ok' if state else 'warn'}' style='align-self:center'>{'정상' if state else '대체 동작'}</span></div>",
                         unsafe_allow_html=True)
-            if st.button(f"{p['name']}(으)로 출근하기", key=p["username"], width="stretch", type="primary"):
-                do_login(p["username"], "openid kb:read")
-    st.markdown("<div class='routes5'>" + "".join(f"<div class='r'>{icon(k, 30)}<b>{t}</b><span>{d}</span></div>" for k, t, d in ROUTES)
-                + "</div>", unsafe_allow_html=True)
-    with st.expander("직접 로그인 (OAuth 2.1 인가 코드 + PKCE)"):
+
+
+def today_of(h: dict) -> dt.date:
+    return dt.date.fromisoformat(h["today"]) if h.get("today") else dt.date.today()
+
+
+def login_view() -> None:
+    h = health()
+    today = today_of(h)
+    with st.container(key="loginbar"):
+        a, b, c = st.columns([3, 3, 3], vertical_alignment="center")
+        a.markdown(f"<div class='brand'>{mark(42)}<div class='wm'><b>buddy<i>pick</i></b><small>가람소프트 신입 온보딩 버디</small></div></div>",
+                   unsafe_allow_html=True)
+        b.markdown(f"<div class='todaybar'>{kdate(today)}<span>오늘의 출근 기록</span></div>", unsafe_allow_html=True)
+        with c:
+            _, r = st.columns([2, 1.25])
+            with r:
+                system_popover(h)
+    with st.container(key="spread"):
+        left, right = st.columns(2, gap=None)
+        with left, st.container(key="lp"):
+            st.markdown(welcome_letter(today, h.get("docs", 15)), unsafe_allow_html=True)
+        with right, st.container(key="rp"):
+            st.markdown("<div class='rp-h'>사원증을 골라 출근하세요</div>"
+                        "<div class='rp-d'>같은 질문도 사원증의 <b>본부·직급·고용 상태</b>에 따라 보이는 문서와 답이 달라져요.</div>",
+                        unsafe_allow_html=True)
+            for row, pair in enumerate((PERSONAS[:2], PERSONAS[2:])):
+                with st.container(key=f"rail{row}"):
+                    cols = st.columns(2, gap="medium")
+                    for col, p in zip(cols, pair):
+                        with col, st.container(key=f"person_{p['avatar']}"):
+                            can = "".join(f"<div>{icon('check', 14)}<span>{html.escape(x)}</span></div>" for x in p["can"][:2])
+                            cannot = "".join(f"<div class='no'>{icon('lock', 14)}<span>{html.escape(x)}</span></div>" for x in p["cannot"][:2])
+                            st.markdown(f"{id_badge(p)}<div class='can'><div class='hint' style='font-weight:700'>{html.escape(p['line'])}</div>"
+                                        f"{can}{cannot}</div>", unsafe_allow_html=True)
+                            if st.button(f"{p['name']}(으)로 출근하기", key=p["username"], width="stretch", type="primary"):
+                                do_login(p["username"], "openid kb:read")
+    with st.container(key="directlogin"), st.expander("직접 로그인 (OAuth 2.1 인가 코드 + PKCE)"):
         with st.form("login"):
             u = st.text_input("아이디", "kim.new")
             pw = st.text_input("비밀번호", "demo1234", type="password")
@@ -462,45 +416,144 @@ def login_view() -> None:
                 "<span>로그인은 화면 서버가 PKCE 흐름을 대신 수행하는 데모 방식입니다</span></div>", unsafe_allow_html=True)
 
 
-# ======================================================================= 탭 ① 버디에게 묻기
-def chat_tab() -> None:
-    main, side = st.columns([2.5, 1], gap="large")
-    with side:
-        with st.container(key="card_suggest"):
-            st.markdown(f"<div class='side-t'>{icon('note', 18)}이렇게 물어보세요</div>", unsafe_allow_html=True)
+# ======================================================================= 본 화면: 3단 책상
+PAGES = {
+    "버디에게 묻기": ("procedure", "회사 생활에서 막히는 것을 물어보세요. 내 권한 안의 문서로 답하고, 계산이 필요하면 내 입사일로 계산해요."),
+    "내 온보딩": ("check", "입사일 기준 체크리스트예요. 앞 과제를 끝내야 다음 과제를 체크할 수 있어요."),
+    "문서함": ("search", "내 사원증 속성으로 볼 수 있는 문서만 보여요. 볼 수 없는 문서는 제목도 개수도 나오지 않아요."),
+    "답변 과정": ("procedure", "버디가 어떤 경로로 생각하고(생각 → 행동 → 관찰) 답했는지 보여 줘요."),
+    "품질·운영": ("policy", "골든셋·Ragas·유출 검사 결과와 인사팀 전용 신입 현황(step-up)."),
+}
+
+
+def binder() -> None:
+    p, u = persona(), ss.user
+    with st.container(key="binder"):
+        st.markdown(f"<div class='bnd-brand'>{mark(34)}<b>buddy<i>pick</i></b></div>{mini_badge(p, u)}", unsafe_allow_html=True)
+        with st.container(key="nav"):
+            st.radio("메뉴", list(PAGES), key="menu", label_visibility="collapsed")
+        with st.container(key="binderfoot"):
+            st.markdown("<div class='bnd-attr'>토큰 클레임 = 권한을 정하는 내 속성<br>"
+                        + "".join(f"<span class='pol'>{k}={u[v]}</span>" for k, v in (("본부", "division"), ("직급", "grade"), ("고용", "status")))
+                        + "".join(f"<span class='pol'>{s}</span>" for s in ss.oauth["scope"].split() if s != "openid") + "</div>",
+                        unsafe_allow_html=True)
+            with st.expander("로그인 경로 · PKCE · OIDC"):
+                for i, (name, detail) in enumerate(ss.oauth["steps"], 1):
+                    st.markdown(f"<div class='hint'><b>{i}. {name}</b> — {html.escape(detail)}</div>", unsafe_allow_html=True)
+            a, b = st.columns(2)
+            if a.button("대화 지우기", width="stretch"):
+                api("DELETE", "/history")
+                ss.messages, ss.last = [], None
+                st.rerun()
+            if b.button("퇴근하기", type="primary", width="stretch"):
+                for k in ("token", "user", "oauth", "last", "pending"):
+                    ss[k] = None
+                ss.messages, ss.audit_try = [], False
+                st.rerun()
+
+
+def desk(page: str, o: dict, h: dict) -> None:
+    today = today_of(h)
+    newbie = o["day_n"] <= 365
+    with st.container(key="desk"):
+        sub = f"입사 D+{o['day_n']}" if newbie else f"근속 {o['day_n'] // 365}년 차"
+        st.markdown(tearoff(today, sub), unsafe_allow_html=True)
+        if newbie:
+            nxt = next((t for t in o["timeline"] if t["status"] == "open"), None)
+            pr = o["probation"]
+            st.markdown(f"<div class='dcard'><div class='prog'>{ring(o['progress'], 52, 6)}<div><b>온보딩 {o['done']}/{o['total']}</b>"
+                        f"<span>{'수습 종료 D-' + str(pr['days_left']) if pr.get('days_left') is not None else '정규직 · 수습 없음'}</span>"
+                        f"<span>연차 {o['leave'].get('days', '-')}일 · 다음 {o['leave'].get('next', '-')}</span></div></div></div>", unsafe_allow_html=True)
+            if nxt and page != "내 온보딩":
+                st.markdown(f"<div class='next'><div class='k'>지금 할 일 ✎</div><b>{html.escape(nxt['name'])}</b>"
+                            f"<span>{'마감 ' + nxt['deadline'] if nxt['deadline'] else '권장 ' + nxt['date']} · {html.escape(nxt['owner'])}</span></div>",
+                            unsafe_allow_html=True)
+        else:
+            st.markdown(f"<div class='dcard'><div class='t'>{icon('people', 18)}{ss.user['grade']} · {ss.user['dept']}</div>"
+                        f"<div class='hint'>연차 {o['leave'].get('days', '-')}일 · {html.escape(o['leave'].get('basis', ''))}</div>"
+                        + ("<div class='hint' style='margin-top:4px'>'내 온보딩'에서 우리 팀 신입 진행을 볼 수 있어요.</div>"
+                           if ss.user["grade"] in ("팀장", "본부장") else
+                           "<div class='hint' style='margin-top:4px'>'품질·운영'에서 전체 신입 현황을 열 수 있어요(step-up).</div>") + "</div>",
+                        unsafe_allow_html=True)
+        if page == "버디에게 묻기":
             with st.container(key="suggest"):
+                st.markdown(f"<div class='side-t'>{icon('note', 18)}이렇게 물어보세요</div>", unsafe_allow_html=True)
                 for q in QUICK[ss.user["username"]]:
                     if st.button(q, key=f"q-{q}", width="stretch"):
                         ss.pending = q
-        topic = (ss.last or {}).get("context_topic")
-        st.markdown(f"<div class='ctxcard'><div class='side-t' style='margin-bottom:4px'>{icon('people', 18)}대화 맥락</div>"
-                    + (f"지금 <b>{html.escape(topic)}</b> 이야기 중이에요.<div class='hint'>'그거 언제까지야?', '수습 중에도 돼?'처럼 이어서 물어보세요.</div>"
-                       if topic else "<div class='hint'>주제를 기억해서 '그거', '수습 중에도?' 같은 후속 질문을 이해해요.</div>") + "</div>",
-                    unsafe_allow_html=True)
-        g = glossary()
-        if g:
-            st.markdown("<div class='card' style='margin-top:14px'><div class='side-t'>사내 용어 (마우스를 올려 보세요)</div><div class='gloss'>"
-                        + "".join(f"<abbr class='term' title='{html.escape(v, quote=True)}'>{html.escape(k)}</abbr>" for k, v in list(g.items())[:10])
-                        + "</div></div>", unsafe_allow_html=True)
-    with main:
-        board = st.container()
-        q = st.chat_input("예: 법인카드 받으려면 뭐부터 해야 돼?")
-        if ss.pending:
-            q, ss.pending = ss.pending, None
-        with board:
-            if not ss.messages and not q:
-                st.markdown(f"<div class='empty'>{mark(64)}<h3>{html.escape(ss.user['name'])}님, 무엇이든 물어보세요</h3>"
-                            "<p>회사 생활에서 막히는 것을 물어보면 내 권한 안의 사내 문서로 답하고, 계산이 필요하면 내 입사일로 계산해요.</p></div>"
-                            "<div class='routes5' style='margin-top:6px'>" + "".join(f"<div class='r'>{icon(k, 26)}<b>{t}</b><span>{d}</span></div>"
-                                                                                  for k, t, d in ROUTES) + "</div>", unsafe_allow_html=True)
-            for i, m in enumerate(ss.messages):
-                with st.chat_message(m["role"], avatar=BOT_AVATAR if m["role"] == "assistant" else None):
-                    if m["role"] == "user":
-                        st.markdown(m["content"])
-                    else:
-                        render_result(m["meta"], m["content"], followups=(i == len(ss.messages) - 1 and not q))
-            if q:
-                ask(q)
+            topic = (ss.last or {}).get("context_topic")
+            st.markdown(f"<div class='ctxcard'><div class='side-t' style='margin-bottom:4px'>{icon('people', 18)}대화 맥락</div>"
+                        + (f"지금 <b>{html.escape(topic)}</b> 이야기 중이에요.<div class='hint'>'그거 언제까지야?', '수습 중에도 돼?'처럼 이어서 물어보세요.</div>"
+                           if topic else "<div class='hint'>주제를 기억해서 '그거', '수습 중에도?' 같은 후속 질문을 이해해요.</div>") + "</div>",
+                        unsafe_allow_html=True)
+            g = glossary()
+            if g:
+                st.markdown("<div class='dcard'><div class='t'>사내 용어 · 마우스를 올려 보세요</div><div class='gloss'>"
+                            + "".join(f"<abbr class='term' title='{html.escape(v, quote=True)}'>{html.escape(k)}</abbr>" for k, v in list(g.items())[:10])
+                            + "</div></div>", unsafe_allow_html=True)
+        elif page == "내 온보딩" and newbie:
+            overdue = [t for t in o["timeline"] if t["overdue"]]
+            if overdue:
+                st.markdown("<div class='dcard' style='border-color:#ffd1cb'><div class='t' style='color:var(--coral-d)'>마감이 지난 과제</div>"
+                            + "".join(f"<div class='hint'>· {html.escape(t['name'])} — 마감 {t['deadline']} · {html.escape(t['owner'])}</div>" for t in overdue)
+                            + "</div>", unsafe_allow_html=True)
+            st.markdown("<div class='dcard'><div class='t'>체크리스트 사용법</div><div class='hint'>회색 자물쇠 과제는 앞 과제를 끝내야 체크할 수 있어요. "
+                        "정규직 전환은 수습 평가 결과로 반영돼요. '○○ 하려면 뭐부터?'라고 물으면 절차 그래프를 거슬러 올라가 순서를 알려 줘요.</div></div>",
+                        unsafe_allow_html=True)
+        elif page == "문서함":
+            st.markdown("<div class='dcard'><div class='t'>형식</div><div class='hint'>"
+                        + " ".join(f"<span class='fmt {f}'>{f}</span>" for f in ("HWP", "HWPX", "DOCX", "MD", "XLSX", "CSV", "HTML"))
+                        + "<br><br>HWP 는 한글 바이너리(OLE + 압축 레코드)를 직접 읽어요. 권한 조건은 문서마다, 그리고 문서 안 구역마다 붙어 있어요.</div></div>",
+                        unsafe_allow_html=True)
+        elif page == "답변 과정":
+            st.markdown("<div class='dcard'><div class='t'>답변 경로 다섯 가지</div>"
+                        + "".join(f"<div style='display:flex;gap:8px;align-items:flex-start;padding:4px 0'>{icon(k, 18)}<div class='hint'><b>{t}</b> · {d}</div></div>"
+                                  for k, t, d in ROUTES) + "</div>", unsafe_allow_html=True)
+        system_popover(h, "sys_ok", "sys_warn")
+
+
+def page_head(page: str, h: dict) -> None:
+    ic, desc = PAGES[page]
+    st.markdown(f"<div class='pg-head'><div><h1>{icon(ic, 30)}{page}</h1><p>{desc}</p></div>"
+                f"<div class='dt'>{kdate(today_of(h))}</div></div>", unsafe_allow_html=True)
+
+
+def app_shell() -> None:
+    h = health()
+    o = api("GET", "/onboarding").json()
+    ss.setdefault("menu", "버디에게 묻기")
+    left, center, right = st.columns([1.02, 3.25, 1.18], gap="medium")
+    with left:
+        binder()
+    page = ss.menu
+    with right:  # 버튼 클릭(추천 질문)이 같은 실행에서 반영되도록 책상을 가운데보다 먼저 그린다
+        desk(page, o, h)
+    with center, st.container(key="sheet"):
+        page_head(page, h)
+        {"버디에게 묻기": chat_page, "내 온보딩": lambda: onboarding_page(o), "문서함": docs_page,
+         "답변 과정": trace_page, "품질·운영": ops_page}[page]()
+
+
+# ======================================================================= ① 버디에게 묻기
+def chat_page() -> None:
+    board = st.container()
+    q = st.chat_input("예: 법인카드 받으려면 뭐부터 해야 돼?")
+    if ss.pending:
+        q, ss.pending = ss.pending, None
+    with board:
+        if not ss.messages and not q:
+            st.markdown(f"<div class='empty'>{mark(60)}<h3>{html.escape(ss.user['name'])}님, 무엇이든 물어보세요</h3>"
+                        "<p>오른쪽 '이렇게 물어보세요'를 눌러도 돼요. 질문 유형에 따라 다섯 가지 경로 중 하나로 답해요.</p></div>"
+                        "<div class='routes5'>" + "".join(f"<div class='r'>{icon(k, 24)}<b>{t}</b><span>{d}</span></div>" for k, t, d in ROUTES)
+                        + "</div>", unsafe_allow_html=True)
+        for i, m in enumerate(ss.messages):
+            with st.chat_message(m["role"], avatar=BOT_AVATAR if m["role"] == "assistant" else None):
+                if m["role"] == "user":
+                    st.markdown(m["content"])
+                else:
+                    render_result(m["meta"], m["content"], followups=(i == len(ss.messages) - 1 and not q))
+        if q:
+            ask(q)
 
 
 def ask(q: str) -> None:
@@ -524,71 +577,50 @@ def ask(q: str) -> None:
     ss.last = meta
 
 
-# ======================================================================= 탭 ② 내 온보딩
+# ======================================================================= ② 내 온보딩
 PHASES = [(0, 0, "입사 첫날"), (1, 7, "첫 주"), (8, 30, "첫 달"), (31, 92, "수습 기간"), (93, 10_000, "정규직 전환 후")]
 
 
-def onboarding_tab() -> None:
-    o = api("GET", "/onboarding").json()
+def onboarding_page(o: dict) -> None:
     if o["day_n"] > 365:
         team_view(o)
         return
-    tl = o["timeline"]
-    pr, lv = o["probation"], o["leave"]
-    nxt = next((t for t in tl if t["status"] == "open"), None)
+    tl, pr, lv = o["timeline"], o["probation"], o["leave"]
     st.markdown(
         "<div class='kpis'>"
-        f"<div class='kpi'>{icon('cal', 34)}<div class='v'><span>입사</span><b>D+{o['day_n']}</b><small>{o['hire_date']} 입사 · 오늘 {o['today']}</small></div></div>"
-        f"<div class='kpi'>{ring(o['progress'], 58, 7)}<div class='v'><span>온보딩 진행</span><b>{o['done']} / {o['total']}</b><small>남은 과제 {o['total'] - o['done']}개</small></div></div>"
-        f"<div class='kpi'>{icon('tool', 34)}<div class='v'><span>내 연차</span><b>{lv.get('days', '-')}일</b><small>다음 발생 {lv.get('next', '-')}</small></div></div>"
-        + (f"<div class='kpi'>{icon('people', 34)}<div class='v'><span>수습 종료</span><b>D-{pr['days_left']}</b><small>{pr['end']} · 전환 {pr['convert']}</small></div></div>"
+        f"<div class='kpi'>{icon('cal', 32)}<div class='v'><span>입사</span><b>D+{o['day_n']}</b><small>{o['hire_date']} 입사</small></div></div>"
+        f"<div class='kpi'>{ring(o['progress'], 54, 6)}<div class='v'><span>온보딩 진행</span><b>{o['done']} / {o['total']}</b><small>남은 과제 {o['total'] - o['done']}개</small></div></div>"
+        f"<div class='kpi'>{icon('tool', 32)}<div class='v'><span>내 연차</span><b>{lv.get('days', '-')}일</b><small>다음 발생 {lv.get('next', '-')}</small></div></div>"
+        + (f"<div class='kpi'>{icon('people', 32)}<div class='v'><span>수습 종료</span><b>D-{pr['days_left']}</b><small>{pr['end']} · 전환 {pr['convert']}</small></div></div>"
            if pr.get("status") == "수습" else
-           f"<div class='kpi'>{icon('check', 34)}<div class='v'><span>고용 상태</span><b>정규직</b><small>재택·법인카드 바로 가능</small></div></div>")
+           f"<div class='kpi'>{icon('check', 32)}<div class='v'><span>고용 상태</span><b>정규직</b><small>재택·법인카드 바로 가능</small></div></div>")
         + "</div>", unsafe_allow_html=True)
-    left, right = st.columns([1.7, 1], gap="large")
-    with right:
-        if nxt:
-            due = f"마감 {nxt['deadline']}" if nxt["deadline"] else f"권장 {nxt['date']}"
-            st.markdown(f"<div class='next'><div class='k'>지금 할 일 ✎</div><b>{html.escape(nxt['name'])}</b>"
-                        f"<span>{html.escape(nxt['desc'])}<br>{due} · 담당 {html.escape(nxt['owner'])}</span></div>", unsafe_allow_html=True)
-        overdue = [t for t in tl if t["overdue"]]
-        if overdue:
-            st.markdown("<div class='card' style='border-color:#ffd1cb!important'><div class='side-t' style='color:var(--coral-d)'>마감이 지난 과제</div>"
-                        + "".join(f"<div class='hint'>· {html.escape(t['name'])} — 마감 {t['deadline']} · {html.escape(t['owner'])}</div>" for t in overdue)
-                        + "</div>", unsafe_allow_html=True)
-        st.markdown("<div class='card'><div class='side-t'>체크리스트 사용법</div><div class='hint'>회색 자물쇠 과제는 앞 과제를 끝내야 체크할 수 있어요. "
-                    "정규직 전환은 수습 평가 결과로 자동 반영돼요. '○○ 하려면 뭐부터?'라고 버디에게 물으면 아래 절차 그래프를 거슬러 올라가 순서를 알려 줘요.</div></div>",
-                    unsafe_allow_html=True)
-    with left, st.container(key="card_tl"):
-        st.markdown(f"<div class='card-h'><h4>{icon('note', 20)}나의 온보딩 체크리스트</h4><span class='hint'>입사일 기준 날짜 · 체크하면 저장돼요</span></div>",
-                    unsafe_allow_html=True)
-        for lo, hi, name in PHASES:
-            items = [t for t in tl if lo <= t["d_plus"] <= hi]
-            if not items:
-                continue
-            st.markdown(f"<div class='phase'>{name}</div>", unsafe_allow_html=True)
-            for t in items:
-                with st.container(key=f"task_{t['id']}"):
-                    c1, c2 = st.columns([0.07, 1], vertical_alignment="center")
-                    checked = c1.checkbox(t["name"], value=t["status"] == "done", key=f"cb-{t['id']}",
-                                          disabled=t["status"] == "locked" or t["id"] == "T13", label_visibility="collapsed")
-                    if checked != (t["status"] == "done"):
-                        r = api("PUT", f"/onboarding/tasks/{t['id']}", json={"done": checked})
-                        if r.status_code == 409:
-                            st.toast("선행 과제를 먼저 끝내야 해요")
-                        st.rerun()
-                    reqs = ", ".join(x["name"] for x in tl if x["id"] in t["requires"])
-                    sub = f"D+{t['d_plus']} · {t['date']} · {t['owner']}"
-                    if t["deadline"]:
-                        sub += f" · 마감 {t['deadline']}"
-                    if t["status"] == "locked" and reqs:
-                        sub += f" · 먼저: {reqs}"
-                    right_el = (stamp("완료", size=44, rotate=-12) if t["status"] == "done" else
-                                "<span class='tag chip bad'>지연</span>" if t["overdue"] else
-                                f"<span class='tag'>{icon('lock', 18)}</span>" if t["status"] == "locked" else
-                                "<span class='tag chip warn'>할 차례</span>")
-                    c2.markdown(f"<div class='task {t['status']}'><div><div class='nm'>{html.escape(t['name'])}</div>"
-                                f"<div class='sub'>{html.escape(sub)}</div></div>{right_el}</div>", unsafe_allow_html=True)
+    for lo, hi, name in PHASES:
+        items = [t for t in tl if lo <= t["d_plus"] <= hi]
+        if not items:
+            continue
+        st.markdown(f"<div class='phase'>{name}</div>", unsafe_allow_html=True)
+        for t in items:
+            with st.container(key=f"task_{t['id']}"):
+                c1, c2 = st.columns([0.05, 1], vertical_alignment="center")
+                checked = c1.checkbox(t["name"], value=t["status"] == "done", key=f"cb-{t['id']}",
+                                      disabled=t["status"] == "locked" or t["id"] == "T13", label_visibility="collapsed")
+                if checked != (t["status"] == "done"):
+                    r = api("PUT", f"/onboarding/tasks/{t['id']}", json={"done": checked})
+                    if r.status_code == 409:
+                        st.toast("선행 과제를 먼저 끝내야 해요")
+                    st.rerun()
+                reqs = ", ".join(x["name"] for x in tl if x["id"] in t["requires"])
+                sub = f"D+{t['d_plus']} · {t['date']} · {t['owner']}" + (f" · 마감 {t['deadline']}" if t["deadline"] else "")
+                if t["status"] == "locked" and reqs:
+                    sub += f" · 먼저: {reqs}"
+                right_el = (stamp("완료", size=44, rotate=-12) if t["status"] == "done" else
+                            "<span class='tag chip bad'>지연</span>" if t["overdue"] else
+                            f"<span class='tag'>{icon('lock', 18)}</span>" if t["status"] == "locked" else
+                            "<span class='tag chip warn'>할 차례</span>")
+                c2.markdown(f"<div class='task {t['status']}'><div><div class='nm'>{html.escape(t['name'])}</div>"
+                            f"<div class='sub'>{html.escape(sub)}</div></div>{right_el}</div>", unsafe_allow_html=True)
+    st.write("")
     with st.container(key="card_dag"):
         st.markdown("<div class='card-h'><h4>온보딩 절차 그래프</h4><span class='hint'>초록 = 완료 · 노랑 = 지금 할 수 있음 · 회색 = 선행 과제가 남음</span></div>",
                     unsafe_allow_html=True)
@@ -596,13 +628,14 @@ def onboarding_tab() -> None:
 
 
 def team_view(o: dict) -> None:
+    lead = ss.user["grade"] in ("팀장", "본부장")
     st.markdown(f"<div class='kpis' style='grid-template-columns:1fr 1fr 2fr'>"
-                f"<div class='kpi'>{icon('cal', 34)}<div class='v'><span>근속</span><b>{o['day_n'] // 365}년</b><small>{o['hire_date']} 입사</small></div></div>"
-                f"<div class='kpi'>{icon('tool', 34)}<div class='v'><span>내 연차</span><b>{o['leave'].get('days', '-')}일</b><small>{html.escape(o['leave'].get('basis', ''))}</small></div></div>"
-                f"<div class='kpi'>{icon('people', 34)}<div class='v'><span>온보딩 대상이 아니에요</span><b style='font-size:17px'>"
-                + ("팀장은 우리 팀 신입의 진행 상황을 봐요" if ss.user["grade"] in ("팀장", "본부장") else "인사팀은 운영 탭에서 전체 신입을 봐요 (step-up)")
+                f"<div class='kpi'>{icon('cal', 32)}<div class='v'><span>근속</span><b>{o['day_n'] // 365}년</b><small>{o['hire_date']} 입사</small></div></div>"
+                f"<div class='kpi'>{icon('tool', 32)}<div class='v'><span>내 연차</span><b>{o['leave'].get('days', '-')}일</b><small>{html.escape(o['leave'].get('basis', ''))}</small></div></div>"
+                f"<div class='kpi'>{icon('people', 32)}<div class='v'><span>온보딩 대상이 아니에요</span><b style='font-size:16px'>"
+                + ("팀장은 우리 팀 신입의 진행 상황을 봐요" if lead else "인사팀은 '품질·운영'에서 전체 신입을 봐요 (step-up)")
                 + "</b></div></div></div>", unsafe_allow_html=True)
-    if ss.user["grade"] not in ("팀장", "본부장"):
+    if not lead:
         return
     team = api("GET", "/onboarding/team").json()["team"]
     with st.container(key="card_team"):
@@ -627,80 +660,75 @@ def team_view(o: dict) -> None:
                                        for t in m["timeline"]]), hide_index=True, width="stretch")
 
 
-# ======================================================================= 탭 ③ 문서함
-def docs_tab() -> None:
+# ======================================================================= ③ 문서함
+def docs_page() -> None:
     d = api("GET", "/documents").json()
-    a = d["attributes"]
     p = persona()
-    st.markdown(f"<div class='attr'>{avatar_img(p['avatar'], 56)}<div><div class='side-t' style='margin-bottom:6px'>내 사원증 속성으로 보이는 문서 {d['visible']}종</div>"
-                "<div class='rows'>" + "".join(f"<div class='a'><span>{k}</span><b>{html.escape(v)}</b></div>" for k, v in a.items())
-                + "</div><div class='hint' style='margin-top:8px'>문서와 구역마다 '본부=개발본부', '직급>=팀장', '인사팀' 같은 조건이 붙어 있고, "
-                "검색 전에 내 속성과 비교해 걸러요. 볼 수 없는 문서는 제목도 개수도 보여 주지 않아요.</div></div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='attr'>{avatar_img(p['avatar'], 52)}<div><div class='side-t' style='margin-bottom:6px'>내 사원증 속성으로 보이는 문서 {d['visible']}종</div>"
+                "<div class='rows'>" + "".join(f"<div class='a'><span>{k}</span><b>{html.escape(v)}</b></div>" for k, v in d["attributes"].items())
+                + "</div></div></div>", unsafe_allow_html=True)
     cards = []
     for doc in d["documents"]:
         pm = doc.get("parse_meta") or {}
         masked = ", ".join(f"{k} {v}" for k, v in doc["masked"].items())
-        row = [f"<span class='pol'>{html.escape(doc['policy'])}</span>"]
-        row += [f"<span class='pol'>구역: {html.escape(x)}</span>" for x in doc["section_policies"]]
+        row = [f"<span class='pol'>{html.escape(doc['policy'])}</span>"] + [f"<span class='pol'>구역: {html.escape(x)}</span>" for x in doc["section_policies"]]
         if doc["hidden_sections"]:
             row.append(f"<span class='chip gray'>{icon('lock', 12)} 내 권한 밖 구역 {doc['hidden_sections']}개</span>")
         if masked:
             row.append(f"<span class='chip warn'>가린 개인정보 {html.escape(masked)}</span>")
-        hwp = (f" · HWP {pm['hwp_version']} · 레코드 {pm['hwp_records']}개 · {pm['hwp_source']}" if pm else "")
+        hwp = f" · HWP {pm['hwp_version']} · 레코드 {pm['hwp_records']}개 · {pm['hwp_source']}" if pm else ""
         cards.append(f"<div class='doc'><span class='fmt {doc['format']}'>{doc['format']}</span> <span class='chip gray'>{html.escape(doc['category'])}</span>"
                      f"<h5>{html.escape(doc['title'])}</h5><div class='m'>{doc['date']} · 청크 {doc['visible_chunks']}개{hwp}</div>"
-                     f"<div class='row'>{''.join(row)}</div><div class='pv'>{html.escape(doc['preview'][:120])}</div></div>")
+                     f"<div class='row'>{''.join(row)}</div><div class='pv'>{html.escape(doc['preview'][:110])}</div></div>")
     st.markdown("<div class='docs'>" + "".join(cards) + "</div>", unsafe_allow_html=True)
 
 
-# ======================================================================= 탭 ④ 답변 과정
-def trace_tab() -> None:
+# ======================================================================= ④ 답변 과정
+def trace_page() -> None:
     meta = ss.last
     if not meta:
         st.markdown(f"<div class='empty'>{icon('procedure', 48)}<h3>아직 질문이 없어요</h3>"
-                    "<p>'버디에게 묻기'에서 질문하면, 버디가 어떤 경로로 생각하고(생각 → 행동 → 관찰) 답했는지 여기에 보여요.</p></div>",
-                    unsafe_allow_html=True)
+                    "<p>'버디에게 묻기'에서 질문하면 버디의 생각 순서가 여기에 보여요.</p></div>", unsafe_allow_html=True)
         return
     steps = meta["trace"]["steps"]
-    route = "cache" if meta.get("cached") else (meta.get("route") or "policy")
-    left, right = st.columns([1, 1.25], gap="large")
-    with left:
-        out = [f"<div class='step start'><div class='pin'>Q</div><div class='body'><div class='cap'>질문</div>{html.escape(meta['question'])}</div></div>"]
-        out += [f"<div class='step'><div class='pin'>{i}</div><div class='body'><div class='cap'>단계 {i} / {len(steps)}</div>"
-                f"<span class='k'>생각</span>{html.escape(s['thought'])}<br><span class='k'>행동</span><code>{html.escape(s['action'])}</code><br>"
-                f"<span class='k'>관찰</span>{html.escape(str(s['observation']))}</div></div>" for i, s in enumerate(steps, 1)]
-        out.append(f"<div class='step end'><div class='pin'>A</div><div class='body'><div class='cap'>답변</div>"
-                   f"<span class='route {route}'>{icon(route, 14)}{ROUTE_LABEL[route]}</span> <span class='hint'>{meta.get('ms', '')}ms</span></div></div>")
-        st.markdown("<div class='sec-t' style='font-size:18px;margin:0 0 12px'>버디의 생각 순서</div><div class='steps'>" + "".join(out) + "</div>",
-                    unsafe_allow_html=True)
-    with right:
-        cands = meta["trace"].get("candidates")
-        if cands:
-            with st.container(key="card_cands"):
-                st.markdown(f"<div class='card-h'><h4>검색 후보 {len(cands)}개</h4><span class='hint'>권한 필터 후 열람 가능 "
-                            f"{meta['trace']['allowed_chunks']}청크 → 3채널 RRF → 리랭킹</span></div>", unsafe_allow_html=True)
-                before = {cid: i for i, cid in enumerate(meta["trace"]["before_rerank"], 1)}
-                dash = lambda x: "–" if x is None else x  # noqa: E731
-                st.dataframe(pd.DataFrame([{"최종": i, "RRF": dash(before.get(c["chunk_id"])), "BM25": dash(c["bm25_rank"]), "벡터": dash(c["vector_rank"]),
-                                            "그래프": dash(c["graph_rank"]), "리랭크": c["rerank"], "권한": c.get("policy", ""), "제목": c["heading"][:22]}
-                                           for i, c in enumerate(cands, 1)]), hide_index=True, width="stretch", height=390)
-                st.caption("빈 칸은 그 채널 상위 10위 밖이라는 뜻이에요. 그래프 칸만 채워진 청크는 절차 그래프 관계(선행 과제·담당 부서)로 찾은 것이에요.")
-        if meta.get("procedure"):
-            with st.container(key="card_proc"):
-                st.markdown("<div class='card-h'><h4>절차 그래프 경로</h4></div>", unsafe_allow_html=True)
-                st.code(meta["procedure"]["cypher"], language="cypher")
-                st.markdown("<div class='hint'>선행 과제 사슬: " + " → ".join(meta["procedure"]["chain"]) + "</div>", unsafe_allow_html=True)
-        if meta.get("tool"):
-            with st.container(key="card_tool"):
-                st.markdown("<div class='card-h'><h4>개인화 도구 결과</h4><span class='hint'>입사일·고용 상태는 토큰 클레임에서</span></div>",
-                            unsafe_allow_html=True)
-                st.json(meta["tool"], expanded=False)
-        if meta.get("issues"):
-            st.warning("인용 검증 이슈: " + " / ".join(meta["issues"]))
+    route = meta.get("route") or "policy"
+    out = [f"<div class='step start'><div class='pin'>Q</div><div class='body'><div class='cap'>질문</div>{html.escape(meta['question'])}</div></div>"]
+    out += [f"<div class='step'><div class='pin'>{i}</div><div class='body'><div class='cap'>단계 {i} / {len(steps)}</div>"
+            f"<span class='k'>생각</span>{html.escape(s['thought'])}<br><span class='k'>행동</span><code>{html.escape(s['action'])}</code><br>"
+            f"<span class='k'>관찰</span>{html.escape(str(s['observation']))}</div></div>" for i, s in enumerate(steps, 1)]
+    out.append(f"<div class='step end'><div class='pin'>A</div><div class='body'><div class='cap'>답변</div>"
+               f"<span class='route {route}'>{icon(route, 14)}{ROUTE_LABEL[route]}</span> <span class='hint'>{meta.get('ms', '')}ms</span></div></div>")
+    st.markdown("<div class='steps'>" + "".join(out) + "</div>", unsafe_allow_html=True)
+    cands = meta["trace"].get("candidates")
+    if cands:
+        with st.container(key="card_cands"):
+            st.markdown(f"<div class='card-h'><h4>검색 후보 {len(cands)}개</h4><span class='hint'>권한 필터 후 열람 가능 "
+                        f"{meta['trace']['allowed_chunks']}청크 → 3채널 RRF → 리랭킹</span></div>", unsafe_allow_html=True)
+            before = {cid: i for i, cid in enumerate(meta["trace"]["before_rerank"], 1)}
+            dash = lambda x: "–" if x is None else x  # noqa: E731
+            st.dataframe(pd.DataFrame([{"최종": i, "RRF": dash(before.get(c["chunk_id"])), "BM25": dash(c["bm25_rank"]), "벡터": dash(c["vector_rank"]),
+                                        "그래프": dash(c["graph_rank"]), "리랭크": c["rerank"], "권한": c.get("policy", ""), "제목": c["heading"][:22]}
+                                       for i, c in enumerate(cands, 1)]), hide_index=True, width="stretch", height=390)
+            st.caption("빈 칸은 그 채널 상위 10위 밖이라는 뜻이에요. 그래프 칸만 채워진 청크는 절차 그래프 관계(선행 과제·담당 부서)로 찾은 것이에요.")
+    if meta.get("procedure"):
+        with st.container(key="card_proc"):
+            st.markdown("<div class='card-h'><h4>절차 그래프 경로</h4></div>", unsafe_allow_html=True)
+            st.code(meta["procedure"]["cypher"], language="cypher")
+            st.markdown("<div class='hint'>선행 과제 사슬: " + " → ".join(meta["procedure"]["chain"]) + "</div>", unsafe_allow_html=True)
+    if meta.get("tool"):
+        with st.container(key="card_tool"):
+            st.markdown("<div class='card-h'><h4>개인화 도구 결과</h4><span class='hint'>입사일·고용 상태는 토큰 클레임에서</span></div>",
+                        unsafe_allow_html=True)
+            st.json(meta["tool"], expanded=False)
+    if meta.get("issues"):
+        st.warning("인용 검증 이슈: " + " / ".join(meta["issues"]))
 
 
-# ======================================================================= 탭 ⑤ 품질·운영
-def ops_tab() -> None:
+# ======================================================================= ⑤ 품질·운영
+MINT_C, CORAL_C = "#12a594", "#ff6b5b"
+
+
+def ops_page() -> None:
     r = api("GET", "/eval/report")
     if r.status_code == 200:
         rep = r.json()
@@ -708,42 +736,35 @@ def ops_tab() -> None:
         gate = s["quality_gate"]["all_pass"]
         st.markdown(
             "<div class='kpis'>"
-            f"<div class='kpi'>{icon('check', 34)}<div class='v'><span>골든셋</span><b>{s['passed']} / {s['golden_size']}</b><small>정상·다단계·근거없음·권한·형식</small></div></div>"
-            f"<div class='kpi'>{stamp('통과' if gate else '미달', MINT_C if gate else CORAL_C, 48, -10)}<div class='v'><span>품질 게이트</span>"
-            f"<b>{'전체 통과' if gate else '미달 있음'}</b><small>Ragas 4지표 모두 0.85 이상</small></div></div>"
-            f"<div class='kpi'>{icon('lock', 34)}<div class='v'><span>권한 밖 정보 유출</span><b>{s['leak_count']}건</b><small>속성별 탐침 질문 8개 + 골든셋</small></div></div>"
-            f"<div class='kpi'>{icon('procedure', 34)}<div class='v'><span>응답 지연 p95</span><b>{s['latency_ms']['p95']}ms</b><small>모의 모델 · {s['generated_at'][:10]}</small></div></div>"
+            f"<div class='kpi'>{icon('check', 32)}<div class='v'><span>골든셋</span><b>{s['passed']} / {s['golden_size']}</b><small>정상·다단계·근거없음·권한·형식</small></div></div>"
+            f"<div class='kpi'>{stamp('통과' if gate else '미달', MINT_C if gate else CORAL_C, 46, -10)}<div class='v'><span>품질 게이트</span>"
+            f"<b>{'전체 통과' if gate else '미달 있음'}</b><small>Ragas 4지표 0.85 이상</small></div></div>"
+            f"<div class='kpi'>{icon('lock', 32)}<div class='v'><span>권한 밖 유출</span><b>{s['leak_count']}건</b><small>속성별 탐침 8 + 골든셋</small></div></div>"
+            f"<div class='kpi'>{icon('procedure', 32)}<div class='v'><span>응답 p95</span><b>{s['latency_ms']['p95']}ms</b><small>모의 모델 · 기준일 고정 평가</small></div></div>"
             "</div>", unsafe_allow_html=True)
-        cols = st.columns(4, gap="medium")
+        cols = st.columns(4, gap="small")
         for col, (k, lbl) in zip(cols, [("faithfulness", "Faithfulness"), ("answer_relevancy", "Answer relevancy"),
                                         ("context_precision", "Context precision"), ("context_recall", "Context recall")]):
             col.markdown(gauge(lbl, s[k]), unsafe_allow_html=True)
         st.write("")
-        a, b = st.columns(2, gap="medium")
-        with a, st.container(key="card_cmp1"):
-            st.markdown("<div class='card-h'><h4>검색 방식 비교</h4><span class='hint'>Day042</span></div>", unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(c["retrieval"]).T, width="stretch")
-            st.markdown("<div class='card-h' style='margin-top:10px'><h4>임베딩 비교</h4><span class='hint'>바꿔 말한 질문 8개 · Day030</span></div>",
-                        unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(c["embedding"]).T, width="stretch")
-            st.markdown(f"<div class='hint'>리랭킹 MRR (Day032) {c['rerank']['before']} → <b>{c['rerank']['after']}</b></div>", unsafe_allow_html=True)
-        with b, st.container(key="card_cmp2"):
-            st.markdown("<div class='card-h'><h4>청킹 전략 비교</h4><span class='hint'>Day028</span></div>", unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(c["chunking"]).T, width="stretch")
+        with st.container(key="card_cmp"):
+            st.markdown("<div class='card-h'><h4>비교 실험</h4><span class='hint'>Day028 · 030 · 032 · 038 · 042</span></div>", unsafe_allow_html=True)
+            t1, t2, t3, t4 = st.tabs(["검색 방식", "임베딩·리랭킹", "청킹", "절차 그래프 판단"])
+            t1.dataframe(pd.DataFrame(c["retrieval"]).T, width="stretch")
+            t2.dataframe(pd.DataFrame(c["embedding"]).T, width="stretch")
+            t2.markdown(f"<div class='hint'>리랭킹 MRR {c['rerank']['before']} → <b>{c['rerank']['after']}</b></div>", unsafe_allow_html=True)
+            t3.dataframe(pd.DataFrame(c["chunking"]).T, width="stretch")
             gr = c["graphrag"]
-            st.markdown("<div class='card-h' style='margin-top:10px'><h4>절차 그래프 도입 판단</h4><span class='hint'>Day038</span></div>",
-                        unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(gr["chain"]).rename(columns={"question": "질문", "search_only": "검색만", "procedure_graph": "절차 그래프", "route": "경로"}),
+            t4.dataframe(pd.DataFrame(gr["chain"]).rename(columns={"question": "질문", "search_only": "검색만", "procedure_graph": "절차 그래프", "route": "경로"}),
                          hide_index=True, width="stretch")
-            st.caption(("도입 권장 · " if gr["decision"]["use"] else "보류 · ") + " / ".join(gr["decision"]["reasons"]))
+            t4.caption(("도입 권장 · " if gr["decision"]["use"] else "보류 · ") + " / ".join(gr["decision"]["reasons"]))
         cal = rep["calibration"]
         with st.container(key="card_cost"):
             st.markdown(f"<div class='card-h'><h4>비용과 평가자 보정</h4><span class='hint'>Day039 · Day042</span></div>"
                         f"<div class='hint' style='margin-bottom:10px'>사람 평가자 2명 kappa {cal['human_kappa']} · 모의 judge 기준값 "
                         f"{cal['best_threshold']}에서 사람 라벨과 kappa <b>{cal['judge_kappa']}</b> · 평가 질문의 프롬프트 예시 중복 "
-                        f"{len(rep['eval_leakage'])}건 · 아래는 질문당 원가와 월 3,000건 추정(원)</div>", unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(c["cost"]).T.rename(columns={"per_q": "질문당", "monthly": "월", "monthly_cached": "캐시 30% 적중"}),
-                         width="stretch")
+                        f"{len(rep['eval_leakage'])}건 · 질문당 원가와 월 3,000건 추정(원)</div>", unsafe_allow_html=True)
+            st.dataframe(pd.DataFrame(c["cost"]).T.rename(columns={"per_q": "질문당", "monthly": "월", "monthly_cached": "캐시 30% 적중"}), width="stretch")
             with st.expander("문항별 결과"):
                 st.dataframe(pd.DataFrame([{k: row.get(k) for k in ("id", "category", "user", "question", "route", "refused", "pass")}
                                            for row in rep["rows"]]), hide_index=True, width="stretch")
@@ -782,21 +803,8 @@ def ops_tab() -> None:
                         st.error(f"인가 서버가 거절했어요 — {e}. (인사팀이 아니라 scope 상한 밖이에요)")
 
 
-MINT_C, CORAL_C = "#12a594", "#ff6b5b"
-
 # ======================================================================= 진입
 if not ss.token:
     login_view()
 else:
-    topnav()
-    t1, t2, t3, t4, t5 = st.tabs(["버디에게 묻기", "내 온보딩", "문서함", "답변 과정", "품질·운영"])
-    with t1:
-        chat_tab()
-    with t2:
-        onboarding_tab()
-    with t3:
-        docs_tab()
-    with t4:
-        trace_tab()
-    with t5:
-        ops_tab()
+    app_shell()

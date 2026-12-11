@@ -303,7 +303,7 @@ def graph_export(user: User = Depends(require("kb:read")), s: RagService = Depen
 def hr_onboarding(user: User = Depends(require("hr:admin")), s: RagService = Depends(svc)):
     """인사팀 전용 (Day016). hr:admin 없는 토큰은 403 insufficient_scope + 필요 scope 힌트를 받는다.
     화면은 그 힌트로 인가 서버에 더 넓은 scope 를 다시 요청(step-up)한 뒤 재시도한다."""
-    newbies = [principal(u) for u, rec in USERS.items() if rec["hire_date"] >= "2027-01-01"]
+    newbies = [p for p in (principal(u) for u in USERS) if p.day_n() <= 365]
     rows = []
     for p in newbies:
         o = onboarding_of(p, s)

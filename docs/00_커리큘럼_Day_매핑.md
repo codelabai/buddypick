@@ -25,7 +25,7 @@ buddypick 이 앞의 두 예시(stockpick-rag·carpick-rag)보다 깊게 다룬 
 | 016 | Scope challenge·Step-up | 인사팀은 로그인 때 `hr:admin` 을 받지 않고, 전체 신입 현황을 열 때 403 힌트로 권한 상승. 인사팀이 아니면 인가 서버가 거절 | `/hr/onboarding`, 화면 `ops_tab` | `test_stepup_hr_admin` `test_stepup_scope_is_issued_only_to_hr` |
 | 017 | OBO | **해당 없음** — 하위 서비스 호출이 없음 | - | - |
 | 019 | Neo4j·compose healthcheck | 절차 그래프 모델(Task·Dept·Topic), Neo4j MERGE 스크립트 내보내기, compose healthcheck | `app/graph/procedure.py` `docker-compose.yml` | `test_cypher_export` (Neo4j·Docker 실행은 미검증) |
-| 020 | Streamlit 채팅 UI | 5개 탭 '사내 생활 플래너'(사원증 로그인·체크리스트·문서함), 계정 메뉴에 로그인 과정·속성 클레임 | `ui/app.py` | 화면 캡처 12장 |
+| 020 | Streamlit 채팅 UI | '펼친 플래너' 레이아웃: 다이어리 두 쪽 로그인, 3단 책상(바인더 인덱스 탭 메뉴 = `st.radio`, 펼친 쪽, 책상 소품) | `ui/app.py` | 화면 캡처 12장 |
 | 021 | 백엔드 통합 | 인가 서버 + 리소스 API + 화면을 한 컨테이너에서 자식 프로세스로 기동 | `boot_api()` | 클라우드 배포 |
 | 022 | 인증 실패 6종 | 없음·형식 오류·서명 위조·만료·aud 불일치·iss 불일치 → 401 | `tests/test_api.py` | `test_auth_failures_six` |
 
@@ -75,4 +75,4 @@ buddypick 이 앞의 두 예시(stockpick-rag·carpick-rag)보다 깊게 다룬 
 | HWP 작성기 | 파서가 읽는 구조만 생성 — 한컴오피스에서 열리는지 미검증 | 실제 한글에서 저장한 원본 문서 |
 | 사용자 속성 원장 | 인가 서버 안의 시연 계정 4명 | 인사 시스템(HR) 연동 · SCIM |
 | OAuth 로그인 화면 (Day009) | 화면 서버가 사용자 에이전트를 겸함 | 브라우저가 인가 서버 로그인 페이지로 이동 |
-| 시연 기준일 | 2027-04-20 고정(`BUDDY_TODAY`) | 실제 날짜 |
+| 시연 신입 입사일 | 오늘 기준 상대 날짜(김모란 49일 전) · 테스트는 `BUDDY_TODAY=2027-04-20` 고정 | 인사 시스템의 실제 입사일 |

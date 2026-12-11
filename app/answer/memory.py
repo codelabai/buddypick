@@ -118,7 +118,7 @@ class AnswerCache:
         return {"hits": self.hits, "misses": self.misses, "hit_rate": round(self.hits / total, 3) if total else 0.0}
 
 
-# 시연 계정의 시작 상태(시연 기준일 2027-04-20 에 이미 끝낸 과제)
+# 시연 계정의 시작 상태(김모란 입사 49일째·이오리 78일째에 이미 끝낸 과제)
 SEED_DONE = {"kim.new": {"T01", "T02", "T03", "T04", "T05", "T06", "T07"},
              "lee.sales": {"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T09"}}
 

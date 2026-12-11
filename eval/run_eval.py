@@ -7,7 +7,11 @@ Ragas 라이브러리는 채점에 LLM 을 쓰므로 키 없이 돌릴 수 없�
 """
 from __future__ import annotations
 
-import json
+import os
+
+os.environ.setdefault("BUDDY_TODAY", "2027-04-20")  # 골든셋의 날짜 기대값과 맞춘다 — app 을 import 하기 전에
+
+import json  # noqa: E402
 import re
 import time
 from collections import Counter

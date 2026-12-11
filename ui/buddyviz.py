@@ -1,6 +1,6 @@
-"""화면용 그림 — '사내 생활 플래너' 디자인 언어.
+"""화면용 그림 — '펼친 플래너' 디자인 언어.
 
-stockpick 은 어두운 트레이딩 데스크, carpick 은 야간 고속도로였다. buddypick 은 신입의 '첫 출근 웰컴 키트'다.
+stockpick 은 어두운 트레이딩 데스크, carpick 은 야간 고속도로였다. buddypick 은 신입의 '펼친 다이어리'다.
   - 사원증(랜야드에 걸린 ID 카드)으로 로그인한다 — 사용자 '속성'(본부·직급·고용 상태)이 곧 권한이라는 뜻
   - 다이어리 인덱스 탭, 체크리스트, 포스트잇, 결재 도장('완료'·'반려')으로 온보딩 과정을 보여 준다
   - 답변 경로는 업무 도구 아이콘(문서·순서도·계산기·명함·도장)으로 구분한다
@@ -111,24 +111,41 @@ def id_badge(p: dict) -> str:
             f"<div class='bc'>{barcode(p['emp_no'])}</div></div></div>")
 
 
-def planner_hero() -> str:
-    """랜딩 일러스트: 스프링 다이어리 한 장 + 포스트잇 + 버디 말풍선 (전부 CSS/HTML)."""
-    rings = "".join("<i></i>" for _ in range(9))
+def kdate(d: dt.date, year: bool = False) -> str:
+    return (f"{d.year}년 " if year else "") + f"{d.month}월 {d.day}일 {WEEKDAY[d.weekday()]}요일"
+
+
+def welcome_letter(today: dt.date, docs: int = 15) -> str:
+    """로그인 왼쪽 쪽: 버디가 쓴 환영 편지 + 오늘 할 수 있는 일 체크리스트."""
+    todo = [("search", "규정·가이드를 찾아 <b>출처와 함께</b> 답해요"), ("procedure", "'○○ 하려면 뭐부터?'에 <b>순서와 내 날짜</b>로 답해요"),
+            ("tool", "연차·수습 종료일·마감일을 <b>내 입사일로 계산</b>해요"), ("handoff", "자료에 없으면 <b>물어볼 담당자</b>를 찾아 줘요"),
+            ("policy", "동료 개인정보·규정 우회는 <b>정중히 반려</b>해요")]
     return (
-        "<div class='planner'>"
-        f"<div class='spiral'>{rings}</div>"
-        "<div class='tape t1'></div><div class='tape t2'></div>"
-        "<div class='pg'>"
-        f"<div class='pg-h'><span class='date'>4월 20일 화요일</span><span class='dn'>입사 D+49</span></div>"
-        f"<div class='todo done'>{icon('check', 18)}<span>정보보안 교육 이수</span>{stamp('완료', size=40, rotate=-10)}</div>"
-        f"<div class='todo done'>{icon('check', 18)}<span>버디와 첫 1on1</span>{stamp('완료', size=40, rotate=8)}</div>"
-        "<div class='todo now'><span class='box'></span><span>수습 중간 면담</span><em>내일 · D+50</em></div>"
-        f"<div class='todo lock'>{icon('lock', 18)}<span>법인카드 신청</span><em>정규직 전환 후</em></div>"
-        "</div>"
-        "<div class='sticky'>급여일은<br>매월 <b>25일!</b></div>"
-        f"<div class='bubble'><div class='who'>{mark(26)}<b>버디</b></div>"
-        "법인카드는 정규직 전환 후에 신청해요. 그 전에 <b>수습 평가</b>를 통과해야 해요 <sup>1</sup></div>"
-        "</div>")
+        f"<div class='letter'><div class='l-date'>{kdate(today, True)}</div>"
+        "<div class='l-hi'>환영합니다!</div>"
+        "<p>오늘부터 가람소프트의 한 사람이 된 여러분, 저는 온보딩 <b>버디</b>예요. 취업규칙(HWP)부터 팀 업무 가이드까지 "
+        f"사내 문서 <b>{docs}종</b>을 읽어 두었어요. 단, 여러분의 <b>사원증</b>(본부·직급·고용 상태)으로 볼 수 있는 것만 찾아 드려요.</p>"
+        "<div class='l-sub'>버디가 할 수 있는 일</div>"
+        + "".join(f"<div class='l-todo'>{icon(k, 22)}<span>{t}</span></div>" for k, t in todo)
+        + f"<div class='l-sign'>{mark(30)}<span>버디 드림</span></div>"
+        "<div class='l-stats'><span><b>25/25</b>골든셋</span><span><b>0건</b>권한 밖 유출</span><span><b>HWP</b>바이너리 파싱</span></div></div>")
+
+
+def tearoff(d: dt.date, sub: str = "") -> str:
+    """책상 위 일력 — 실제 오늘 날짜."""
+    return (f"<div class='tear'><div class='rings'><i></i><i></i></div><div class='top'>{d.year}년 {d.month}월</div>"
+            f"<div class='big'>{d.day}</div><div class='wd'>{WEEKDAY[d.weekday()]}요일</div>"
+            + (f"<div class='sub'>{html.escape(sub)}</div>" if sub else "") + "</div>")
+
+
+def mini_badge(p: dict, u: dict) -> str:
+    """바인더 맨 위에 꽂힌 내 사원증(작게)."""
+    color = DIV_COLOR.get(u["division"], MINT)
+    cls = "probation" if u["status"] == "수습" else "regular"
+    return (f"<div class='mini'><div class='hook'></div><div class='mband' style='background:{color}'>GARAM SOFT</div>"
+            f"<div class='mbody'>{avatar_img(p['avatar'], 54)}<div><b>{html.escape(u['name'])}</b>"
+            f"<span>{html.escape(u['dept'])} · {html.escape(u['grade'])}</span>"
+            f"<em><i class='st {cls}'>{html.escape(u['status'])}</i>{html.escape(u.get('emp_no') or '')}</em></div></div></div>")
 
 
 def gauge(label: str, v: float, target: float = 0.85) -> str:
