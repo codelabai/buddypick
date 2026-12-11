@@ -1,0 +1,84 @@
+from urllib.parse import parse_qs, urlparse
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+from jwt import PyJWK
+
+from app.answer.memory import AnswerCache, ConversationStore
+from app.answer.service import RagService
+from app.ingest.index import KnowledgeIndex
+from app.main import app, bucket
+from app.security import aserver
+from app.security.aserver import KID, PUBLIC_KEY, USERS, issue_token
+from app.security.pkce import make_challenge, make_verifier
+from app.security.tokens import inject_test_keys
+
+REDIRECT = "http://localhost:8501/callback"
+RESOURCE = aserver.RESOURCE
+DEFAULT_SCOPE = "openid kb:read"  # 로그인 기본 scope. hr:admin 은 인사팀이 필요할 때 step-up 으로 받는다
+
+
+@pytest.fixture(scope="session", autouse=True)
+def jwks_keys():
+    """리소스 서버 검증기에 인가 서버 공개키를 심는다(공개키는 공개값이다)."""
+    jwk = jwt.algorithms.RSAAlgorithm.to_jwk(PUBLIC_KEY, as_dict=True) | {"kid": KID, "use": "sig", "alg": "RS256"}
+    inject_test_keys({KID: PyJWK.from_dict(jwk)})
+
+
+@pytest.fixture(scope="session")
+def index():
+    return KnowledgeIndex().build()
+
+
+@pytest.fixture()
+def service(index):
+    return RagService(index, store=ConversationStore(redis_url=""), cache=AnswerCache(redis_url=""))
+
+
+@pytest.fixture(scope="session")
+def P():
+    """시연 계정 4명의 속성. P['kim'] = 개발본부·사원·수습, lee = 영업본부·선임·정규, hong = 개발본부·팀장, park = 인사팀"""
+    from app.security.aserver import principal
+    return {"kim": principal("kim.new"), "lee": principal("lee.sales"), "hong": principal("hong.lead"),
+            "park": principal("park.hr")}
+
+
+@pytest.fixture(scope="session")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture(scope="session")
+def as_client():
+    return TestClient(aserver.app)
+
+
+def mint(username: str, scope: str | None = None) -> str:
+    user = {"username": username, **{k: v for k, v in USERS[username].items() if k != "pw"}}
+    return issue_token(user, aserver.CLIENT_ID, scope or DEFAULT_SCOPE)
+
+
+@pytest.fixture()
+def auth():
+    bucket.reset()
+
+    def _h(username="kim.new", scope=None):
+        return {"Authorization": f"Bearer {mint(username, scope)}"}
+    return _h
+
+
+def pkce_flow(as_client, username="kim.new", scope="openid kb:read", nonce="n-1", verifier=None, **over):
+    """인가 코드 + PKCE 전체 흐름. (verifier, 인가 응답, 토큰 응답) 을 돌려준다."""
+    v = verifier or make_verifier()
+    data = {"response_type": "code", "client_id": aserver.CLIENT_ID, "redirect_uri": REDIRECT, "state": "s",
+            "code_challenge": make_challenge(v), "code_challenge_method": "S256", "scope": scope,
+            "resource": RESOURCE, "username": username, "password": "demo1234", "nonce": nonce, **over}
+    r = as_client.post("/authorize", data=data, follow_redirects=False)
+    if r.status_code != 302:
+        return v, r, None
+    code = parse_qs(urlparse(r.headers["location"]).query)["code"][0]
+    t = as_client.post("/token", data={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT,
+                                       "client_id": aserver.CLIENT_ID, "code_verifier": v, "resource": RESOURCE})
+    return v, r, t

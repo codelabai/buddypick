@@ -1,0 +1,41 @@
+# docker compose up --build  →  UI http://localhost:8501 , API http://localhost:8020/docs  (미검증: 작성 PC에 Docker 없음)
+x-common: &common
+  build: .
+  environment:
+    AS_URL: http://auth:8021
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  auth:
+    <<: *common
+    command: ["uvicorn", "app.security.aserver:app", "--host", "0.0.0.0", "--port", "8021"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8021/health')"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *common
+    ports: ["8020:8020"]
+    depends_on:
+      redis: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8020/health')"]
+      interval: 5s
+      retries: 20
+
+  ui:
+    <<: *common
+    command: ["streamlit", "run", "ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      API_URL: http://api:8020
+      AS_URL: http://auth:8021
+      BUDDY_NO_SPAWN: "1"
+    ports: ["8501:8501"]
+    depends_on:
+      api: { condition: service_healthy }

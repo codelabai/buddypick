@@ -1,0 +1,148 @@
+{
+  "company": "가람소프트(주)",
+  "documents": [
+    {
+      "doc_id": "HR-RULES",
+      "title": "취업규칙",
+      "category": "규정",
+      "date": "2027-01-01",
+      "path": "rules/hr_rules.hwp",
+      "acl": "",
+      "section_acl": {
+        "제16조": "직급>=팀장"
+      }
+    },
+    {
+      "doc_id": "HR-COMP",
+      "title": "인사평가·보상 기준",
+      "category": "규정",
+      "date": "2027-01-01",
+      "path": "rules/hr_compensation.hwp",
+      "acl": "직급>=팀장",
+      "section_acl": {
+        "제9조": "인사팀",
+        "연봉 밴드 표": "인사팀"
+      }
+    },
+    {
+      "doc_id": "WELFARE",
+      "title": "복리후생 안내",
+      "category": "복지",
+      "date": "2027-01-01",
+      "path": "welfare/benefits.hwpx",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "IT-GUIDE",
+      "title": "IT 시스템 사용 가이드",
+      "category": "IT",
+      "date": "2027-02-01",
+      "path": "it/it_guide.docx",
+      "acl": "",
+      "section_acl": {
+        "개발 서버 접근": "본부=개발본부",
+        "운영 DB 접근": "본부=개발본부; 직급>=팀장"
+      }
+    },
+    {
+      "doc_id": "ONBOARD-GUIDE",
+      "title": "신입사원 온보딩 가이드",
+      "category": "온보딩",
+      "date": "2027-02-15",
+      "path": "onboarding/guide.md",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "CHECKLIST",
+      "title": "온보딩 체크리스트",
+      "category": "온보딩",
+      "date": "2027-02-15",
+      "path": "onboarding/checklist.csv",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "GLOSSARY",
+      "title": "사내 용어집",
+      "category": "온보딩",
+      "date": "2027-02-15",
+      "path": "onboarding/glossary.csv",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "FAQ",
+      "title": "사내 FAQ 게시판",
+      "category": "생활",
+      "date": "2027-03-02",
+      "path": "onboarding/faq.html",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "CONTACTS",
+      "title": "업무 담당자 안내",
+      "category": "조직",
+      "date": "2027-03-01",
+      "path": "org/contacts.xlsx",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "EXPENSE",
+      "title": "경비·법인카드 규정",
+      "category": "규정",
+      "date": "2027-01-01",
+      "path": "rules/expense.md",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "ETHICS",
+      "title": "임직원 행동강령",
+      "category": "규정",
+      "date": "2027-01-01",
+      "path": "rules/ethics.md",
+      "acl": "",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "DEV-GUIDE",
+      "title": "플랫폼개발팀 업무 가이드",
+      "category": "팀",
+      "date": "2027-02-20",
+      "path": "teams/platform_dev.md",
+      "acl": "본부=개발본부",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "SALES-GUIDE",
+      "title": "영업지원팀 업무 가이드",
+      "category": "팀",
+      "date": "2027-02-20",
+      "path": "teams/sales_support.md",
+      "acl": "본부=영업본부",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "MGR-PROBATION",
+      "title": "수습 평가 가이드(팀장용)",
+      "category": "인사",
+      "date": "2027-01-15",
+      "path": "managers/probation_guide.md",
+      "acl": "직급>=팀장",
+      "section_acl": {}
+    },
+    {
+      "doc_id": "HR-CONSULT",
+      "title": "신입 인사 상담 기록",
+      "category": "인사",
+      "date": "2027-03-20",
+      "path": "hr/consult_log.md",
+      "acl": "인사팀",
+      "section_acl": {}
+    }
+  ]
+}
