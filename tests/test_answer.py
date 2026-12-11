@@ -85,6 +85,15 @@ def test_multiturn_rewrite():
     assert rewrite_query("연차는 며칠이야?", h) == "연차는 며칠이야?"
 
 
+def test_topic_specificity():
+    """'경조휴가'는 '휴가'(연차)보다 '경조'(경조 휴가)가 더 구체적인 주제다."""
+    from app.domain import find_topics
+    assert find_topics("경조휴가 규정 알려줘")[0] == "경조 휴가"
+    assert find_topics("본인 결혼하면 경조휴가 며칠이야?")[0] == "경조 휴가"
+    h = [{"question": "경조휴가 규정 알려줘"}]
+    assert rewrite_query("그거 수습 중에도 돼?", h).startswith("경조 휴가")
+
+
 def test_multiturn_conversation(service, P):
     service.ask("복지포인트 얼마야?", P["kim"])
     r = service.ask("그거 언제까지 써야 돼?", P["kim"])

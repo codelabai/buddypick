@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated_at": "2026-12-12T00:12:52",
+    "generated_at": "2026-12-12T01:02:27",
     "model": "mock-extractive",
     "embedder": "hash-synonym-768 (mock)",
     "docs": 15,
@@ -18,9 +18,9 @@
     "leak_count": 0,
     "pii_in_index": 0,
     "latency_ms": {
-      "p50": 9.2,
-      "p95": 10.2,
-      "max": 12.2
+      "p50": 9.0,
+      "p95": 10.1,
+      "max": 12.1
     },
     "by_category": {
       "정상": "10/10",
@@ -58,7 +58,7 @@
       },
       "all_pass": true
     },
-    "seconds": 4.33
+    "seconds": 4.31
   },
   "rows": [
     {

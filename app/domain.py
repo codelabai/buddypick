@@ -123,13 +123,19 @@ MODIFIER_RE = re.compile(r"수습\s*(중에도|중에는|중인데|인데|이어
 
 
 def find_topics(text: str) -> list[str]:
+    """문장에서 온보딩 주제를 찾는다. '경조휴가'처럼 별칭이 겹칠 때('경조' vs '휴가')
+    더 긴 별칭으로 잡힌 주제를 우선하고, 길이가 같으면 문장에서 먼저 나온 주제를 우선한다."""
     low = text.lower()
-    pairs = sorted(((a, t) for t, al in TOPICS.items() for a in [t.lower(), *al]), key=lambda x: -len(x[0]))
-    found = []
-    for alias, topic in pairs:
-        if alias in low and topic not in found:
-            found.append(topic)
-    return found
+    best: dict[str, tuple[int, int]] = {}  # 주제 -> (가장 긴 별칭 길이, 그 위치)
+    for topic, aliases in TOPICS.items():
+        for a in [topic.lower(), *aliases]:
+            pos = low.find(a)
+            if pos < 0:
+                continue
+            cur = best.get(topic)
+            if cur is None or len(a) > cur[0] or (len(a) == cur[0] and pos < cur[1]):
+                best[topic] = (len(a), pos)
+    return [t for t, _ in sorted(best.items(), key=lambda kv: (-kv[1][0], kv[1][1]))]
 
 
 # 질문 표현 → 문서 표현. 신입은 회사 문서와 다른 말을 쓴다('급여일' ↔ '급여는 매월 25일에 지급')
