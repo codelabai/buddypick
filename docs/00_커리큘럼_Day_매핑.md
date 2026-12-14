@@ -22,10 +22,10 @@ buddypick 이 앞의 두 예시(stockpick-rag·carpick-rag)보다 깊게 다룬 
 | 013 | Confused Deputy 차단 | 다른 API용 토큰(aud 불일치)·id_token 을 access_token 자리에 넣기 거절 | `tokens.py` `oidc.py` | `test_auth_failures_six` |
 | 014 | PostgreSQL + pgvector | **미적용(단순화)** — 인메모리 색인. 메타데이터(정책·주제)와 벡터를 한 청크에 함께 두는 구조는 같다 | `Chunk` | - |
 | 015 | Redis 대화·캐시 | 대화 기록 30분 TTL, **(사용자, 질문)** 답변 캐시(개인화 답변 분리), 체크리스트 완료 SET. URL 없거나 연결 실패면 메모리 | `app/answer/memory.py` | `test_session_ttl` `test_cache_is_per_user` |
-| 016 | Scope challenge·Step-up | 인사팀은 로그인 때 `hr:admin` 을 받지 않고, 전체 신입 현황을 열 때 403 힌트로 권한 상승. 인사팀이 아니면 인가 서버가 거절 | `/hr/onboarding`, 화면 `ops_tab` | `test_stepup_hr_admin` `test_stepup_scope_is_issued_only_to_hr` |
+| 016 | Scope challenge·Step-up | 인사팀은 로그인 때 `hr:admin` 을 받지 않고, 전체 신입 현황을 열 때 403 힌트로 권한 상승. 인사팀이 아니면 인가 서버가 거절 | `/hr/onboarding`, 화면 `bp_pages.hr_card()` · `bp_client.step_up()` | `test_stepup_hr_admin` `test_stepup_scope_is_issued_only_to_hr` |
 | 017 | OBO | **해당 없음** — 하위 서비스 호출이 없음 | - | - |
 | 019 | Neo4j·compose healthcheck | 절차 그래프 모델(Task·Dept·Topic), Neo4j MERGE 스크립트 내보내기, compose healthcheck | `app/graph/procedure.py` `docker-compose.yml` | `test_cypher_export` (Neo4j·Docker 실행은 미검증) |
-| 020 | Streamlit 채팅 UI | '펼친 플래너' 레이아웃: 다이어리 두 쪽 로그인, 3단 책상(바인더 인덱스 탭 메뉴 = `st.radio`, 펼친 쪽, 책상 소품) | `ui/app.py` | 화면 캡처 12장 |
+| 020 | Streamlit 채팅 UI | '온보딩 메트로' 레이아웃: 랜딩(개찰구 사원증 로그인), 상단 고정 노선 안내판, 사이드바 메뉴 = `st.radio`(Font Awesome 아이콘), 채팅·도우미 레일, 세로 노선도 체크리스트. Tailwind 반응형 | `ui/app.py` `ui/bp_*.py` | 화면 캡처 12장 (1600×1000) |
 | 021 | 백엔드 통합 | 인가 서버 + 리소스 API + 화면을 한 컨테이너에서 자식 프로세스로 기동 | `boot_api()` | 클라우드 배포 |
 | 022 | 인증 실패 6종 | 없음·형식 오류·서명 위조·만료·aud 불일치·iss 불일치 → 401 | `tests/test_api.py` | `test_auth_failures_six` |
 

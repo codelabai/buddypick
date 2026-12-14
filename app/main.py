@@ -157,10 +157,9 @@ def protected_resource_metadata():
 def onboarding_of(p: Principal, s: RagService) -> dict:
     done = state.checklist.get(p.username)
     tl = s.index.graph.timeline(p, done)
-    total = [t for t in tl]
+    n_done = sum(t["status"] == "done" for t in tl)
     return {"user": p.username, "name": p.name, "hire_date": p.hire_date, "day_n": p.day_n(), "today": settings.today.isoformat(),
-            "status": p.status, "timeline": tl, "done": sum(t["status"] == "done" for t in total), "total": len(total),
-            "progress": round(sum(t["status"] == "done" for t in total) / max(len(total), 1), 3),
+            "status": p.status, "timeline": tl, "done": n_done, "total": len(tl), "progress": round(n_done / max(len(tl), 1), 3),
             "leave": annual_leave(s.index, p), "probation": probation(s.index, p),
             "dot": s.index.graph.to_dot(p, done)}
 

@@ -209,7 +209,7 @@ def to_markdown(rep: dict) -> str:
     out += [f"| {k} | {v['vector']} | {v['graph']} |" for k, v in c["graphrag"]["recall"].items()]
     out += ["", "| 선행 과제 사슬 질문 | 검색 경로만 핵심어 | 절차 그래프 경로 핵심어 |", "|---|---|---|"]
     out += [f"| {g['question']} | {g['search_only']} | {g['procedure_graph']} |" for g in c["graphrag"]["chain"]]
-    out += [f"", f"- 판단: {'도입 권장' if c['graphrag']['decision']['use'] else '보류'} — {', '.join(c['graphrag']['decision']['reasons'])}", "",
+    out += ["", f"- 판단: {'도입 권장' if c['graphrag']['decision']['use'] else '보류'} — {', '.join(c['graphrag']['decision']['reasons'])}", "",
             "## 비용 (Day042)", "", "| 모델 | 질문당 원가(원) | 월 3,000건 | 캐시 30% 적중 시 |", "|---|---|---|---|"]
     out += [f"| {m} | {v['per_q']} | {v['monthly']:,} | {v['monthly_cached']:,} |" for m, v in c["cost"].items()]
     out += ["", "## 문항별 결과", "", "| ID | 유형 | 사용자 | 질문 | 경로 | 결과 | 거부 |", "|---|---|---|---|---|---|---|"]

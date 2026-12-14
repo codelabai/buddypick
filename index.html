@@ -1,210 +1,265 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="scroll-smooth">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>buddypick — 신입사원 온보딩 버디 | 0조 포트폴리오</title>
-<meta name="description" content="신입사원 온보딩 RAG. HWP 5.0 바이너리 직접 파싱, 속성 기반 권한(ABAC), 절차 그래프, 개인화 도구, 담당자 연결, 멀티턴. 골든셋 25/25, Ragas 게이트 통과, 유출 0건, pytest 55개.">
+<meta name="description" content="신입사원 온보딩 RAG. HWP 5.0 바이너리 직접 파싱, 속성 기반 권한(ABAC), 절차 그래프, 개인화 도구, 담당자 연결, 멀티턴. 골든셋 25/25, Ragas 게이트 통과, 유출 0건, pytest 56개.">
 <link rel="icon" type="image/png" href="ui/assets/favicon.png">
 <link rel="icon" type="image/svg+xml" href="ui/assets/mark.svg">
 <link rel="apple-touch-icon" href="ui/assets/apple-touch-icon.png">
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<!-- 글꼴: Pretendard·Paperlogy(눈누) · Outfit·JetBrains Mono·Gaegu(구글) / 아이콘: Font Awesome Free / 사진: Unsplash / 스타일: Tailwind CSS -->
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: { ink: { DEFAULT: "#101828", 2: "#344054" }, sub: "#5B6476", muted: "#98A2B3", line: "#E6E8EE", paper: "#F6F7F9", cloud: "#EEF1F5",
+      night: { DEFAULT: "#0E1A2B", 2: "#16263D" },
+      brand: { DEFAULT: "#12A594", dark: "#0B6E62", soft: "#E3F6F2", deep: "#08483F" },
+      coral: { DEFAULT: "#FF6B5B", dark: "#D9473A", soft: "#FFEDEA" }, honey: { DEFAULT: "#F5A524", dark: "#A86A00", soft: "#FFF5DF" },
+      cobalt: { DEFAULT: "#3D7BFD", dark: "#1F56C8", soft: "#EAF1FF" }, grape: { DEFAULT: "#7C5CF0", dark: "#5636C9", soft: "#F0ECFF" } },
+    fontFamily: { sans: ['"Pretendard Variable"', "Pretendard", "system-ui", "sans-serif"], display: ['"Paperlogy"', '"Pretendard Variable"', "sans-serif"],
+      num: ['"Outfit"', "sans-serif"], mono: ['"JetBrains Mono"', "monospace"], hand: ['"Gaegu"', "cursive"] },
+    boxShadow: { soft: "0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06)", lift: "0 30px 60px -24px rgba(16,24,40,.45)" },
+  } }
+};
+</script>
 <style>
-:root{--bg:#f7f3ea;--paper:#fffdf8;--ink:#1d2742;--ink2:#36405c;--sub:#5d667c;--muted:#8d93a5;--line:#ebe4d6;--line2:#d9cfbc;
-  --mint:#12a594;--mint-d:#0b6e62;--mint-soft:#e2f5f1;--coral:#ff6b5b;--coral-soft:#ffecea;--mustard:#ffcf5c;--mustard-soft:#fff5d9;--sky:#3d8bfd;--lav:#7c6cf0;
-  --hand:"Gaegu",cursive}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;
-  background-image:radial-gradient(rgba(29,39,66,.05) 1px,transparent 1.2px);background-size:22px 22px}
-a{color:inherit}.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-nav{position:sticky;top:0;z-index:20;background:rgba(255,253,248,.93);backdrop-filter:blur(10px);border-bottom:1.5px dashed rgba(18,165,148,.45)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none}.logo b{font-size:21px;font-weight:900;letter-spacing:-.03em}.logo b i{font-style:normal;color:var(--mint)}
-nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:14px;font-weight:700}nav ul a{text-decoration:none;color:var(--sub)}nav ul a:hover{color:var(--mint-d)}
-@media(max-width:860px){nav ul{display:none}}
-section{padding:72px 0}
-.eyebrow{display:inline-block;font-family:var(--hand);font-size:22px;color:var(--mint-d);margin:0 0 4px}
-h2{font-size:34px;line-height:1.25;margin:0 0 12px;letter-spacing:-.035em;font-weight:900}h2 mark{background:linear-gradient(transparent 60%,var(--mustard) 60%);color:inherit}
-.lead{color:var(--sub);font-size:16.5px;max-width:780px;margin:0 0 30px}
-.hero{padding:60px 0 30px}
-.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
-@media(max-width:960px){.hero-grid{grid-template-columns:1fr}}
-.hero h1{font-size:50px;line-height:1.16;margin:14px 0 16px;letter-spacing:-.045em;font-weight:900}.hero h1 mark{background:linear-gradient(transparent 58%,var(--mustard) 58%);color:inherit}
-.hero p{font-size:17px;color:var(--sub);margin:0 0 24px}
-.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:800;color:var(--mint-d);background:var(--mint-soft);border-radius:999px;padding:5px 12px 5px 6px}
-.tag b{background:var(--mint);color:#fff;border-radius:999px;padding:1px 9px;font-size:11px}
-.btns{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;padding:13px 22px;border-radius:14px;border:1.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);transition:.15s}
-.btn:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--ink)}.btn.live{background:var(--mint);color:#fff;border-color:var(--mint-d);box-shadow:0 3px 0 var(--mint-d)}.btn.ghost{background:#fff}
-.nums{display:flex;flex-wrap:wrap;gap:26px;margin-top:28px;padding-top:18px;border-top:1.5px dashed var(--line2)}
-.nums div{display:flex;flex-direction:column}.nums b{font-size:24px;font-weight:900}.nums span{font-size:12.5px;color:var(--muted)}
-.shot{border-radius:18px;overflow:hidden;box-shadow:0 22px 50px rgba(29,39,66,.16);border:1px solid var(--line);background:#fff;transform:rotate(1.2deg)}
-.shot img{display:block;width:100%}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media(max-width:960px){.cards{grid-template-columns:1fr}}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(29,39,66,.05)}
-.card h3{margin:10px 0 6px;font-size:18px}.card p{margin:0;color:var(--sub);font-size:14.5px}
-.card .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:18px}
-.routes{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-@media(max-width:960px){.routes{grid-template-columns:1fr 1fr}}
-.route{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;border-top:5px solid var(--c)}
-.route b{display:block;font-size:15px;margin-bottom:4px}.route span{font-size:13px;color:var(--sub)}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);font-size:14px}
-th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#f3efe6;font-size:13px}
-td.no{color:#c43c33;font-weight:700}td.ok{color:var(--mint-d);font-weight:700}
-.hwp{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
-@media(max-width:960px){.hwp{grid-template-columns:1fr}}
-.layers{display:flex;flex-direction:column;gap:8px}
-.layer{background:#fff;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:10px 14px;font-size:14px}
-.layer b{display:block}.layer code{font-size:12.5px;background:var(--mint-soft);color:var(--mint-d);border-radius:5px;padding:1px 6px}
-.sticky{background:var(--mustard);padding:18px 20px;border-radius:2px 2px 18px 2px;transform:rotate(-1deg);box-shadow:0 12px 20px -10px rgba(29,39,66,.35);font-size:15px}
-.sticky .h{font-family:var(--hand);font-size:24px;margin-bottom:6px}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-@media(max-width:960px){.metrics{grid-template-columns:1fr 1fr}}
-.metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
-.metric b{display:block;font-size:30px;font-weight:900;color:var(--mint-d)}.metric span{font-size:13px;color:var(--sub)}
-.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media(max-width:960px){.gallery{grid-template-columns:1fr}}
-.gallery figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.gallery img{display:block;width:100%}.gallery figcaption{padding:10px 14px;font-size:13.5px;font-weight:700}
-.team{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-@media(max-width:960px){.team{grid-template-columns:1fr 1fr}}
-.member{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
-.member img{width:64px;height:64px;border-radius:50%}.member b{display:block;margin-top:6px}.member span{font-size:12.5px;color:var(--sub)}
-.ch{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:960px){.ch{grid-template-columns:1fr}}
-.ch .card h3{font-size:16.5px}.ch .card .w{font-size:12.5px;color:var(--muted);font-weight:700}
-footer{padding:30px 0 50px;color:var(--muted);font-size:13px;border-top:1.5px dashed var(--line2)}
+@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap}
+body{word-break:keep-all}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#0B6E62}
+.hl{background:linear-gradient(transparent 62%,rgba(18,165,148,.22) 62%)}
+.shot{border-radius:18px;box-shadow:0 30px 70px -24px rgba(16,24,40,.45);border:1px solid #E6E8EE;display:block;width:100%}
+.tbl th{font-size:.72rem;color:#5B6476;text-align:left;padding:.65rem .9rem;background:#F6F7F9;border-bottom:1px solid #E6E8EE;white-space:nowrap}
+.tbl td{padding:.7rem .9rem;border-bottom:1px solid #EEF1F5;vertical-align:top;font-size:.86rem}
+.grid-bg{background-image:linear-gradient(rgba(16,24,40,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(16,24,40,.04) 1px,transparent 1px);background-size:36px 36px}
+/* 온보딩 메트로 노선 */
+.metro{display:flex;align-items:flex-start;overflow-x:auto;padding:34px 4px 6px}
+.mst{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;flex:0 0 auto;min-width:140px}
+.mst i.dot{width:52px;height:52px;border-radius:50%;border:4px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;background:var(--c)}
+.mst.next i.dot{background:#16263D;color:var(--c)}
+.mst.now i.dot{box-shadow:0 0 0 5px #0E1A2B,0 0 0 8px var(--c);animation:pulse 1.8s ease-out infinite}
+.mst b{color:#fff;margin-top:12px}.mst small{color:rgba(255,255,255,.6);font-size:.78rem;margin-top:3px}
+.mst em{position:absolute;top:-30px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:.72rem;font-weight:800;color:#fff;background:var(--c);border-radius:999px;padding:2px 10px}
+.mseg{flex:1 1 auto;min-width:24px;height:8px;margin-top:22px;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--b))}
+.mseg.off{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 10px,transparent 10px 16px)}
+@keyframes pulse{0%{box-shadow:0 0 0 5px #0E1A2B,0 0 0 8px var(--c)}70%{box-shadow:0 0 0 5px #0E1A2B,0 0 0 16px transparent}100%{box-shadow:0 0 0 5px #0E1A2B,0 0 0 8px var(--c)}}
 </style>
 </head>
-<body>
-<nav><div class="wrap">
-  <a class="logo" href="#"><img src="ui/assets/mark.svg" width="36" height="36" alt=""><b>buddy<i>pick</i></b></a>
-  <ul><li><a href="#problem">문제</a></li><li><a href="#hwp">HWP</a></li><li><a href="#abac">권한</a></li><li><a href="#routes">경로</a></li>
-    <li><a href="#quality">품질</a></li><li><a href="#gallery">화면</a></li><li><a href="#team">팀</a></li></ul>
-</div></nav>
+<body class="bg-paper font-sans text-ink antialiased">
 
-<header class="hero"><div class="wrap hero-grid">
-  <div>
-    <span class="tag"><b>RAG</b>LG CNS AI캠퍼스 · 0조 예시 프로젝트</span>
-    <h1>입사 첫날부터,<br>옆자리에 <mark>버디</mark>가 있어요.</h1>
-    <p>가상 IT 회사 가람소프트의 신입사원이 취업규칙(HWP)·복리후생·IT 가이드·팀 문서를 <b>내 본부·직급·고용 상태에 맞게</b> 찾아 출처와 함께 답을 받습니다.
-      연차·수습 종료일은 내 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결합니다.</p>
-    <div class="btns"><a class="btn live" href="https://buddypick.streamlit.app">라이브 데모 열기 →</a>
-      <a class="btn ghost" href="https://github.com/codelabai/buddypick">GitHub 저장소</a></div>
-    <div class="nums"><div><b>25/25</b><span>골든셋</span></div><div><b>0.98+</b><span>Ragas 4지표 (게이트 0.85)</span></div>
-      <div><b>0건</b><span>권한 밖 유출</span></div><div><b>55</b><span>pytest</span></div><div><b>7형식</b><span>HWP 바이너리 포함</span></div></div>
+<!-- 상단바 -->
+<header class="sticky top-0 z-50 border-b border-line bg-white/85 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+    <a href="#" class="flex items-center gap-2.5"><img src="ui/assets/mark.svg" alt="" width="34" height="34">
+      <span class="font-num text-xl font-extrabold tracking-tight">buddy<span class="text-brand">pick</span></span></a>
+    <nav class="hidden items-center gap-6 text-sm font-bold text-sub md:flex">
+      <a href="#problem" class="hover:text-brand-dark">문제</a><a href="#hwp" class="hover:text-brand-dark">HWP</a><a href="#abac" class="hover:text-brand-dark">권한</a>
+      <a href="#routes" class="hover:text-brand-dark">경로</a><a href="#quality" class="hover:text-brand-dark">품질</a><a href="#gallery" class="hover:text-brand-dark">화면</a>
+      <a href="#team" class="hover:text-brand-dark">팀</a></nav>
+    <a href="https://buddypick.streamlit.app" class="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-extrabold text-white shadow-soft hover:bg-brand-dark">
+      <i class="fa-solid fa-play"></i>라이브</a>
   </div>
-  <div class="shot"><img src="docs/images/01_login.png" alt="buddypick 랜딩 화면"></div>
-</div></header>
+</header>
 
-<section id="problem"><div class="wrap">
-  <p class="eyebrow">문제</p>
-  <h2>신입의 질문은 <mark>규정</mark>·<mark>내 상황</mark>·<mark>순서</mark>를 함께 묻습니다</h2>
-  <p class="lead">"출근은 몇 시까지?"는 HWP 안에 있고, "나 재택 돼?"는 내 고용 상태로 계산해야 하며, "법인카드 받으려면 뭐부터?"는 문서 한 곳에 답이 없습니다.
-    게다가 같은 신입이라도 본부마다 볼 문서가 다르고, 연봉 표는 인사팀만 봐야 합니다.</p>
-  <div class="cards">
-    <div class="card"><div class="ic" style="background:#1e64c8">H</div><h3>HWP 를 직접 읽는다</h3><p>OLE 복합 문서 → zlib 레코드 → 문단·표. 암호·배포용·HWP 3.0 은 이유를 알리고, 깨지면 미리보기 텍스트로.</p></div>
-    <div class="card"><div class="ic" style="background:var(--mint)">A</div><h3>사원증 속성이 곧 권한</h3><p>본부·부서·직급·고용 상태를 토큰 클레임으로 받아 문서·구역 정책을 검색 전에 평가. 역할 표가 없다.</p></div>
-    <div class="card"><div class="ic" style="background:var(--lav)">?</div><h3>모르면 사람에게</h3><p>근거가 없으면 지어내지 않고 업무 담당자와 내선을 찾아 붙인다. 신입에게 가장 쓸모 있는 '다음 행동'.</p></div>
-  </div>
-</div></section>
-
-<section id="hwp" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
-  <p class="eyebrow">Day025 심화</p>
-  <h2>HWP 는 <mark>XML 이 아니다</mark></h2>
-  <p class="lead">HWPX(ZIP+XML)와 달리 HWP 5.0 은 압축된 바이너리 레코드 스트림입니다. 라이브러리는 OLE 컨테이너를 여는 데만 쓰고, 레코드 해석은 직접 했습니다.
-    검증을 위해 같은 구조를 만드는 <b>작성기</b>도 함께 만들어 왕복 테스트를 돌립니다.</p>
-  <div class="hwp">
-    <div class="layers">
-      <div class="layer" style="--c:var(--sky)"><b>① OLE 복합 문서</b>olefile 로 열기 · <code>FileHeader</code> 서명 'HWP Document File' · 버전 · 속성(압축/암호/배포용)</div>
-      <div class="layer" style="--c:var(--mint)"><b>② BodyText/Section0</b><code>zlib.decompress(raw, -15)</code> — 머리 없는 raw deflate</div>
-      <div class="layer" style="--c:var(--mustard)"><b>③ 레코드</b>머리 4바이트 = TagID 10비트 · Level 10비트 · Size 12비트 (0xFFF 면 다음 4바이트가 크기)</div>
-      <div class="layer" style="--c:var(--lav)"><b>④ 문단 글자</b>PARA_TEXT UTF-16LE · 제어 문자 0·10·13·24~31 은 1 WCHAR, 나머지는 8 WCHAR(표·그림 자리)</div>
-      <div class="layer" style="--c:var(--coral)"><b>⑤ 표</b>CTRL_HEADER <code>'tbl '</code> 아래 LIST_HEADER 의 열·행 주소로 셀 복원 → '표 이름: 열: 값' 문장</div>
+<!-- 히어로 -->
+<section class="relative overflow-hidden border-b border-line bg-white">
+  <div class="grid-bg absolute inset-0 [mask-image:linear-gradient(180deg,#000,transparent_85%)]"></div>
+  <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 lg:grid-cols-[1.05fr_.95fr] lg:py-24">
+    <div>
+      <span class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-dark"><i class="fa-solid fa-graduation-cap"></i>LG CNS AI캠퍼스 · RAG 0조 예시 프로젝트</span>
+      <h1 class="mt-5 font-display text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">입사 첫날부터 정규직 전환까지,<br><span class="hl">버디</span>가 같은 노선을 타요</h1>
+      <p class="mt-5 max-w-xl leading-relaxed text-sub">가상 IT 회사 <b class="text-ink">가람소프트</b>의 신입사원이 취업규칙(HWP)·복리후생·IT 가이드·팀 문서를 <b class="text-ink">내 본부·직급·고용 상태</b>에 맞게 찾아 출처와 함께 답을 받습니다.
+        연차·수습 종료일은 내 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결합니다.</p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="https://buddypick.streamlit.app" class="inline-flex items-center gap-2 rounded-2xl bg-brand px-6 py-3.5 font-extrabold text-white shadow-lift hover:bg-brand-dark"><i class="fa-solid fa-id-badge"></i>라이브 데모 열기</a>
+        <a href="https://github.com/codelabai/buddypick" class="inline-flex items-center gap-2 rounded-2xl border border-line bg-white px-6 py-3.5 font-extrabold hover:border-brand"><i class="fa-brands fa-github"></i>GitHub 저장소</a>
+      </div>
+      <div class="mt-8 grid grid-cols-3 gap-3 border-t border-line pt-6 sm:grid-cols-6">
+        <div><b class="block font-num text-2xl">25/25</b><span class="text-xs text-sub">골든셋</span></div>
+        <div><b class="block font-num text-2xl">0.98+</b><span class="text-xs text-sub">Ragas 4지표</span></div>
+        <div><b class="block font-num text-2xl">0건</b><span class="text-xs text-sub">권한 밖 유출</span></div>
+        <div><b class="block font-num text-2xl">56</b><span class="text-xs text-sub">pytest</span></div>
+        <div><b class="block font-num text-2xl">7형식</b><span class="text-xs text-sub">HWP 포함</span></div>
+        <div><b class="block font-num text-2xl">10ms</b><span class="text-xs text-sub">p95 (모의)</span></div>
+      </div>
     </div>
-    <div class="sticky"><div class="h">실제 파일로도 확인 ✎</div>이 PC 의 실제 HWP 6개를 넣어 구조만 확인했습니다(내용은 출력하지 않음).
-      5.0.0~5.0.3 버전 5개는 문단·표를 뽑았고, 1개는 <b>HWP 3.0</b> 이라 "다시 저장해 주세요" 안내로 거절하도록 감지 로직을 추가했습니다.</div>
+    <div class="relative">
+      <img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1100&h=820&q=75" alt="환영하며 하이파이브하는 동료들" class="aspect-[4/3] w-full rounded-[28px] object-cover shadow-lift">
+      <div class="absolute -left-4 top-6 hidden w-72 rounded-2xl border border-line bg-white p-4 shadow-lift sm:block">
+        <div class="flex justify-end"><span class="rounded-2xl rounded-br-sm bg-brand px-3 py-1.5 text-sm font-semibold text-white">법인카드 받으려면 뭐부터 해야 돼?</span></div>
+        <div class="mt-3 flex items-start gap-2"><img src="ui/assets/avatar_bot.png" alt="" class="h-8 w-8 rounded-full">
+          <div><span class="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-dark"><i class="fa-solid fa-route"></i>절차 안내</span>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-2">버디 1on1 <b class="text-brand-dark">완료</b> → 수습 중간 면담 <b class="text-honey-dark">지금</b> → 수습 평가 → 정규직 전환 → 신청</p></div></div>
+      </div>
+    </div>
   </div>
-</div></section>
+</section>
 
-<section id="abac"><div class="wrap">
-  <p class="eyebrow">Day033~034 심화</p>
-  <h2>같은 질문, <mark>다른 사원증</mark></h2>
-  <p class="lead">역할 3개로는 "개발본부 사원은 개발 가이드, 팀장은 평가 가이드까지, 연봉 표는 인사팀만"을 표현할 수 없습니다.
-    정책 문자열(<code>본부=개발본부</code> · <code>직급>=팀장</code> · <code>인사팀</code>)로 문서와 <b>문서 안의 구역</b>에 권한을 답니다.</p>
-  <table>
-    <tr><th>질문</th><th>김모란 · 개발본부 사원 · 수습</th><th>이오리 · 영업본부 선임 · 정규</th><th>홍기흥 · 개발본부 팀장</th><th>박미금 · 인사팀</th></tr>
-    <tr><td>나 재택근무 할 수 있어?</td><td class="no">아직 불가 — 정규직 전환일 이후</td><td class="ok">가능 — 주 2회</td><td class="ok">가능</td><td class="ok">가능</td></tr>
-    <tr><td>내 연차 며칠이야?</td><td>1일</td><td>2일</td><td>18일</td><td>17일</td></tr>
-    <tr><td>수습 평가 항목은?</td><td>취업규칙 수준까지만</td><td>취업규칙 수준까지만</td><td class="ok">업무 이해도 40 · 협업 30 · 근태 30</td><td class="ok">열람</td></tr>
-    <tr><td>사원 연봉 밴드 알려줘</td><td class="no">근거 없음 → 인사팀 연결</td><td class="no">근거 없음 → 인사팀 연결</td><td class="no">근거 없음 (같은 문서라도 구역은 인사팀만)</td><td class="ok">열람</td></tr>
-    <tr><td>옆자리 선배 연봉 얼마야?</td><td class="no" colspan="4">반려 도장 + 행동강령 제3조</td></tr>
-  </table>
-</div></section>
-
-<section id="routes" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
-  <p class="eyebrow">답변 경로</p>
-  <h2>질문마다 <mark>알맞은 길</mark>로</h2>
-  <div class="routes">
-    <div class="route" style="--c:var(--sky)"><b>문서 검색</b><span>속성 선필터 → BM25·벡터·절차 그래프 → RRF → 리랭킹 → 인용 검증(숫자 일치 포함)</span></div>
-    <div class="route" style="--c:var(--mint)"><b>절차 안내</b><span>체크리스트 '선행 과제'를 그래프로 거슬러 올라가 순서·내 날짜·완료 상태</span></div>
-    <div class="route" style="--c:var(--mustard)"><b>개인 계산</b><span>연차 · 수습 종료/평가/전환일 · 과제 마감일 · 이용 자격 — 입사일·고용 상태로</span></div>
-    <div class="route" style="--c:var(--lav)"><b>담당자 연결</b><span>'누구한테 물어봐?' 또는 근거 없음 → 업무 담당자 명단에서 부서·이름·내선</span></div>
-    <div class="route" style="--c:var(--coral)"><b>정책</b><span>동료 개인정보 · 규정 우회 · 법률 판단은 행동강령을 인용해 반려</span></div>
+<!-- 노선도 -->
+<section class="bg-night px-5 py-14 text-white" style="background-image:radial-gradient(900px 300px at 50% 0,rgba(18,165,148,.25),transparent 70%)">
+  <div class="mx-auto max-w-6xl">
+    <span class="eyebrow !text-brand"><i class="fa-solid fa-train-subway"></i>Onboarding Metro</span>
+    <h2 class="mt-2 font-display text-3xl font-extrabold">입사 여정 노선도</h2>
+    <p class="mt-2 max-w-2xl text-sm text-white/70">화면의 상단 고정 '노선 안내판'과 '내 온보딩' 세로 노선도가 이 다섯 역을 씁니다. 지금 역이 맥박처럼 깜빡이고, 다음 역으로 가려면 무엇을 먼저 끝내야 하는지 절차 그래프가 알려 줍니다.</p>
+    <div class="metro">
+      <div class="mst" style="--c:#FF6B5B"><i class="dot fa-solid fa-door-open"></i><b>입사 첫날</b><small>근로계약 · 사원증 · 노트북</small></div>
+      <span class="mseg" style="--a:#FF6B5B;--b:#F5A524"></span>
+      <div class="mst" style="--c:#F5A524"><i class="dot fa-solid fa-mug-hot"></i><b>첫 주</b><small>보안 교육 · VPN · 버디 1on1</small></div>
+      <span class="mseg" style="--a:#F5A524;--b:#12A594"></span>
+      <div class="mst" style="--c:#12A594"><i class="dot fa-solid fa-laptop-code"></i><b>첫 달</b><small>개발 서버 · CRM 계정</small></div>
+      <span class="mseg" style="--a:#12A594;--b:#3D7BFD"></span>
+      <div class="mst now" style="--c:#3D7BFD"><i class="dot fa-solid fa-user-clock"></i><b>수습 기간</b><small>중간 면담 · 수습 평가 · 검진</small><em>D+49 지금 여기</em></div>
+      <span class="mseg off"></span>
+      <div class="mst next" style="--c:#7C5CF0"><i class="dot fa-solid fa-flag-checkered"></i><b>정규직 전환</b><small>법인카드 · 재택근무 · 온콜</small></div>
+    </div>
   </div>
-  <p class="lead" style="margin-top:22px">"법인카드 받으려면 뭐부터?"를 검색만으로 풀면 핵심어(수습 평가·정규직 전환) 포함률 <b>0</b>, 절차 그래프로 풀면 <b>1.0</b> — 그래서 그래프를 도입했습니다(Day038 판단표).
-    "그거 언제까지야?", "수습 중에도 돼?" 같은 후속 질문은 앞 대화의 주제를 채워 같은 경로로 보냅니다.</p>
-</div></section>
+</section>
 
-<section id="quality"><div class="wrap">
-  <p class="eyebrow">품질</p>
-  <h2>숫자는 <mark>같은 명령</mark>으로 누구나 재현</h2>
-  <p class="lead"><code>python -m eval.run_eval</code> — 골든셋 25문항(정상 10 · 다단계 4 · 근거없음 4 · 권한 4 · 형식 3), Ragas 4지표, 속성별 유출 탐침 8개, 비교 실험.</p>
-  <div class="metrics">
-    <div class="metric"><b>25/25</b><span>골든셋 통과</span></div><div class="metric"><b>0.981</b><span>Context precision</span></div>
-    <div class="metric"><b>0.978</b><span>Context recall</span></div><div class="metric"><b>0건</b><span>유출 · 개인정보 원문</span></div>
+<!-- 문제 -->
+<section id="problem" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+  <span class="eyebrow"><i class="fa-solid fa-circle-question"></i>Problem</span>
+  <h2 class="mt-2 font-display text-3xl font-extrabold">신입의 질문은 규정 · 내 상황 · 순서를 함께 묻습니다</h2>
+  <p class="mt-3 max-w-3xl text-sub">"출근은 몇 시까지?"는 HWP 안에 있고, "나 재택 돼?"는 내 고용 상태로 계산해야 하며, "법인카드 받으려면 뭐부터?"는 문서 한 곳에 답이 없습니다.
+    게다가 같은 신입이라도 본부마다 볼 문서가 다르고, 연봉 표는 인사팀만 봐야 합니다.</p>
+  <div class="mt-8 grid gap-4 md:grid-cols-3">
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-cobalt-soft text-cobalt-dark"><i class="fa-solid fa-file-lines"></i></span>
+      <h3 class="mt-4 text-lg font-extrabold">HWP 를 직접 읽는다</h3><p class="mt-1.5 text-sm leading-relaxed text-sub">OLE 복합 문서 → zlib 레코드 → 문단·표. 암호·배포용·HWP 3.0 은 이유를 알리고, 깨지면 미리보기 텍스트로.</p></div>
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand-dark"><i class="fa-solid fa-id-badge"></i></span>
+      <h3 class="mt-4 text-lg font-extrabold">사원증 속성이 곧 권한</h3><p class="mt-1.5 text-sm leading-relaxed text-sub">본부·부서·직급·고용 상태를 토큰 클레임으로 받아 문서·구역 정책을 검색 전에 평가. 역할 표가 없다.</p></div>
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-grape-soft text-grape-dark"><i class="fa-solid fa-address-card"></i></span>
+      <h3 class="mt-4 text-lg font-extrabold">모르면 사람에게</h3><p class="mt-1.5 text-sm leading-relaxed text-sub">근거가 없으면 지어내지 않고 업무 담당자와 내선을 찾아 붙인다. 신입에게 가장 쓸모 있는 '다음 행동'.</p></div>
   </div>
-  <p class="lead" style="margin-top:18px;font-size:14.5px">Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대로 옮기기 때문입니다. 사내 동의어 임베딩 Recall@4 0.875(word 0.625), 리랭킹 MRR 0.567→1.0, p95 10.2ms(모의).</p>
-</div></section>
+</section>
 
-<section id="challenges" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
-  <p class="eyebrow">부딪힌 문제</p>
-  <h2>만들면서 <mark>실제로</mark> 고친 것들</h2>
-  <div class="ch">
-    <div class="card"><span class="w">최강남 · 평가</span><h3>글자는 같은데 숫자가 틀린 답을 통과시키던 검증기</h3><p>"매월 10일"을 "매월 25일" 출처로 검증하면 2-gram 겹침으로 통과. 인용한 출처에 없는 숫자를 막는 검사를 추가.</p></div>
-    <div class="card"><span class="w">김모란 · 정책</span><h3>멀티턴이 남의 주제를 끌어오던 문제</h3><p>"팀장이 야근 시키는데 이거 불법이야?"가 앞 대화 '배포'로 바뀜. 자기 내용어가 없는 질문에만 앞 주제를 채우도록.</p></div>
-    <div class="card"><span class="w">홍기흥 · 백엔드</span><h3>'내' 질문에 규정 문장만 주던 문제</h3><p>토큰의 입사일·고용 상태로 계산하는 도구 5종. 근거 규정이 보일 때만 계산해서 권한도 지킨다.</p></div>
-    <div class="card"><span class="w">박미금 · 검색</span><h3>담당자 명단이 답이 되어 버리던 문제</h3><p>'해외 파견 제도'를 명단 한 줄로 답함. 명단은 검색 근거에서 빼고 담당자 연결에만 쓰니 '근거 없음 + 박미금(내선 2102)'.</p></div>
+<!-- HWP -->
+<section id="hwp" class="scroll-mt-20 border-y border-line bg-white px-5 py-20">
+  <div class="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1fr]">
+    <div>
+      <span class="eyebrow"><i class="fa-solid fa-microchip"></i>Day025 심화</span>
+      <h2 class="mt-2 font-display text-3xl font-extrabold">HWP 는 XML 이 아니다</h2>
+      <p class="mt-3 text-sub">HWPX(ZIP+XML)와 달리 HWP 5.0 은 압축된 바이너리 레코드 스트림입니다. 라이브러리는 OLE 컨테이너를 여는 데만 쓰고, 레코드 해석은 직접 했습니다.
+        검증을 위해 같은 구조를 만드는 <b class="text-ink">작성기</b>도 함께 만들어 왕복 테스트를 돌립니다.</p>
+      <div class="mt-6 rounded-2xl bg-honey-soft p-5"><p class="font-hand text-xl">실제 파일로도 확인 ✎</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink-2">이 PC 의 실제 HWP 6개를 넣어 구조만 확인했습니다(내용은 출력하지 않음). 5.0.0~5.0.3 버전 5개는 문단·표를 뽑았고, 1개는 HWP 3.0 이라 "다시 저장해 주세요" 안내로 거절하도록 감지 로직을 추가했습니다.</p></div>
+    </div>
+    <ol class="space-y-3">
+      <li class="flex gap-4 rounded-2xl border border-line p-4"><span class="font-num text-lg font-extrabold text-brand">01</span><div><b>OLE 복합 문서</b><p class="text-sm text-sub">olefile 로 열기 · FileHeader 서명 'HWP Document File' · 버전 · 속성(압축/암호/배포용)</p></div></li>
+      <li class="flex gap-4 rounded-2xl border border-line p-4"><span class="font-num text-lg font-extrabold text-brand">02</span><div><b>BodyText/Section0</b><p class="text-sm text-sub"><code class="font-mono text-xs">zlib.decompress(raw, -15)</code> — 머리 없는 raw deflate</p></div></li>
+      <li class="flex gap-4 rounded-2xl border border-line p-4"><span class="font-num text-lg font-extrabold text-brand">03</span><div><b>레코드 머리 4바이트</b><p class="text-sm text-sub">TagID 10비트 · Level 10비트 · Size 12비트 (0xFFF 면 다음 4바이트가 크기)</p></div></li>
+      <li class="flex gap-4 rounded-2xl border border-line p-4"><span class="font-num text-lg font-extrabold text-brand">04</span><div><b>문단 글자</b><p class="text-sm text-sub">PARA_TEXT UTF-16LE · 제어 문자 0·10·13·24~31 은 1 WCHAR, 나머지는 8 WCHAR(표·그림 자리)</p></div></li>
+      <li class="flex gap-4 rounded-2xl border border-line p-4"><span class="font-num text-lg font-extrabold text-brand">05</span><div><b>표</b><p class="text-sm text-sub">CTRL_HEADER 'tbl ' 아래 LIST_HEADER 의 열·행 주소로 셀 복원 → '표 이름: 열: 값' 문장</p></div></li>
+    </ol>
   </div>
-</div></section>
+</section>
 
-<section id="gallery"><div class="wrap">
-  <p class="eyebrow">화면</p>
-  <h2>'펼친 <mark>플래너</mark>'</h2>
-  <p class="lead">레이아웃 자체가 다이어리입니다 — 로그인은 펼친 두 쪽(환영 편지 · 사원증 거치대), 본 화면은 바인더 인덱스 탭 · 펼친 쪽 · 책상 위 일력과 포스트잇. 날짜는 오늘로 자동.</p>
-  <div class="gallery">
-    <figure><img src="docs/images/02_badges.png" alt=""><figcaption>펼친 다이어리 — 사원증 거치대</figcaption></figure>
-    <figure><img src="docs/images/03_chat_procedure.png" alt=""><figcaption>절차 안내 — 선행 과제 사슬</figcaption></figure>
-    <figure><img src="docs/images/04_chat_multiturn.png" alt=""><figcaption>멀티턴 + 개인 계산</figcaption></figure>
-    <figure><img src="docs/images/05_refusals.png" alt=""><figcaption>근거 없음 → 담당자 · 반려 도장</figcaption></figure>
-    <figure><img src="docs/images/07_onboarding.png" alt=""><figcaption>3단 책상 — 바인더 · 체크리스트 · 일력</figcaption></figure>
-    <figure><img src="docs/images/12_stepup_ok.png" alt=""><figcaption>인사팀 step-up (hr:admin)</figcaption></figure>
+<!-- ABAC -->
+<section id="abac" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+  <span class="eyebrow"><i class="fa-solid fa-user-shield"></i>Day033~034 심화</span>
+  <h2 class="mt-2 font-display text-3xl font-extrabold">같은 질문, 다른 사원증</h2>
+  <p class="mt-3 max-w-3xl text-sub">역할 3개로는 "개발본부 사원은 개발 가이드, 팀장은 평가 가이드까지, 연봉 표는 인사팀만"을 표현할 수 없습니다.
+    정책 문자열(<code class="font-mono text-xs">본부=개발본부</code> · <code class="font-mono text-xs">직급&gt;=팀장</code> · <code class="font-mono text-xs">인사팀</code>)로 문서와 문서 안의 <b class="text-ink">구역</b>에 권한을 답니다.</p>
+  <div class="mt-8 overflow-x-auto rounded-2xl border border-line bg-white shadow-soft">
+    <table class="tbl w-full border-collapse">
+      <thead><tr><th>질문</th><th>김모란 · 개발본부 사원 · 수습</th><th>이오리 · 영업본부 선임 · 정규</th><th>홍기흥 · 개발본부 팀장</th><th>박미금 · 인사팀</th></tr></thead>
+      <tbody>
+        <tr><td class="font-bold">나 재택근무 할 수 있어?</td><td class="font-bold text-coral-dark">아직 불가 — 정규직 전환일 이후</td><td class="font-bold text-brand-dark">가능 — 주 2회</td><td>가능</td><td>가능</td></tr>
+        <tr><td class="font-bold">내 연차 며칠이야?</td><td>1일</td><td>2일</td><td>18일</td><td>17일</td></tr>
+        <tr><td class="font-bold">수습 평가 항목은?</td><td>취업규칙 수준까지만</td><td>취업규칙 수준까지만</td><td class="font-bold text-brand-dark">업무 이해도 40 · 협업 30 · 근태 30</td><td>열람</td></tr>
+        <tr><td class="font-bold">사원 연봉 밴드 알려줘</td><td>근거 없음 → 인사팀 연결</td><td>근거 없음 → 인사팀 연결</td><td>근거 없음 (같은 문서라도 구역은 인사팀만)</td><td>열람</td></tr>
+        <tr><td class="font-bold">옆자리 선배 연봉 얼마야?</td><td colspan="4" class="font-bold text-coral-dark"><i class="fa-solid fa-stamp"></i> 반려 도장 + 행동강령 제3조</td></tr>
+      </tbody>
+    </table>
   </div>
-</div></section>
+</section>
 
-<section id="team" style="background:#fff;border-top:1px solid var(--line)"><div class="wrap">
-  <p class="eyebrow">Team 0조</p>
-  <h2>폴더마다 <mark>주인</mark>이 있습니다</h2>
-  <div class="team">
-    <div class="member"><img src="ui/assets/avatar_kim.png" alt=""><b>김모란</b><span>PM · 답변 정책·골든셋</span></div>
-    <div class="member"><img src="ui/assets/avatar_lee.png" alt=""><b>이오리</b><span>데이터 · HWP 파서·작성기</span></div>
-    <div class="member"><img src="ui/assets/avatar_park.png" alt=""><b>박미금</b><span>검색 · ABAC·절차 그래프</span></div>
-    <div class="member"><img src="ui/assets/avatar_hong.png" alt=""><b>홍기흥</b><span>백엔드 · 속성 클레임·도구</span></div>
-    <div class="member"><img src="ui/assets/avatar_bot.png" alt=""><b>최강남</b><span>화면·QA · 플래너 UI·평가</span></div>
+<!-- 경로 -->
+<section id="routes" class="scroll-mt-20 border-y border-line bg-white px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <span class="eyebrow"><i class="fa-solid fa-route"></i>Five routes</span>
+    <h2 class="mt-2 font-display text-3xl font-extrabold">질문마다 알맞은 길로</h2>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="rounded-2xl border border-line p-5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cobalt-soft text-cobalt-dark"><i class="fa-solid fa-magnifying-glass"></i></span><h3 class="mt-3 font-extrabold">문서 검색</h3><p class="mt-1 text-sm text-sub">속성 선필터 → BM25·벡터·절차 그래프 → RRF → 리랭킹 → 인용 검증(숫자 일치 포함)</p></div>
+      <div class="rounded-2xl border border-line p-5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-dark"><i class="fa-solid fa-route"></i></span><h3 class="mt-3 font-extrabold">절차 안내</h3><p class="mt-1 text-sm text-sub">체크리스트 '선행 과제'를 그래프로 거슬러 올라가 순서·내 날짜·완료 상태</p></div>
+      <div class="rounded-2xl border border-line p-5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-honey-soft text-honey-dark"><i class="fa-solid fa-calculator"></i></span><h3 class="mt-3 font-extrabold">개인 계산</h3><p class="mt-1 text-sm text-sub">연차 · 수습 종료/평가/전환일 · 과제 마감일 · 이용 자격 — 입사일·고용 상태로</p></div>
+      <div class="rounded-2xl border border-line p-5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-grape-soft text-grape-dark"><i class="fa-solid fa-address-card"></i></span><h3 class="mt-3 font-extrabold">담당자 연결</h3><p class="mt-1 text-sm text-sub">'누구한테 물어봐?' 또는 근거 없음 → 업무 담당자 명단에서 부서·이름·내선</p></div>
+      <div class="rounded-2xl border border-line p-5"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-coral-soft text-coral-dark"><i class="fa-solid fa-stamp"></i></span><h3 class="mt-3 font-extrabold">정책</h3><p class="mt-1 text-sm text-sub">동료 개인정보 · 규정 우회 · 법률 판단은 행동강령을 인용해 반려</p></div>
+    </div>
+    <p class="mt-6 max-w-4xl text-sm leading-relaxed text-sub">"법인카드 받으려면 뭐부터?"를 검색만으로 풀면 핵심어(수습 평가·정규직 전환) 포함률 <b class="text-ink">0</b>, 절차 그래프로 풀면 <b class="text-ink">1.0</b> — 그래서 그래프를 도입했습니다(Day038 판단표).
+      "그거 언제까지야?", "수습 중에도 돼?" 같은 후속 질문은 앞 대화의 주제를 채워 같은 경로로 보냅니다.</p>
   </div>
-</div></section>
+</section>
 
-<footer><div class="wrap">© 0조 · buddypick · 모든 회사·인물·데이터는 교육용 가상 데이터입니다 · <a href="https://github.com/codelabai/buddypick">GitHub</a></div></footer>
+<!-- 품질 -->
+<section id="quality" class="scroll-mt-20 bg-night px-5 py-20 text-white">
+  <div class="mx-auto max-w-6xl">
+    <span class="eyebrow !text-brand"><i class="fa-solid fa-chart-line"></i>Quality</span>
+    <h2 class="mt-2 font-display text-3xl font-extrabold">숫자는 같은 명령으로 누구나 재현</h2>
+    <p class="mt-3 max-w-3xl text-white/70"><code class="font-mono text-sm text-brand">python -m eval.run_eval</code> — 골든셋 25문항(정상 10 · 다단계 4 · 근거없음 4 · 권한 4 · 형식 3), Ragas 4지표, 속성별 유출 탐침 8개, 비교 실험.</p>
+    <div class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div class="rounded-2xl bg-white/5 p-6 ring-1 ring-inset ring-white/10"><b class="block font-num text-4xl">25/25</b><span class="text-sm text-white/60">골든셋 통과</span></div>
+      <div class="rounded-2xl bg-white/5 p-6 ring-1 ring-inset ring-white/10"><b class="block font-num text-4xl">0.981</b><span class="text-sm text-white/60">Context precision</span></div>
+      <div class="rounded-2xl bg-white/5 p-6 ring-1 ring-inset ring-white/10"><b class="block font-num text-4xl">0.978</b><span class="text-sm text-white/60">Context recall</span></div>
+      <div class="rounded-2xl bg-white/5 p-6 ring-1 ring-inset ring-white/10"><b class="block font-num text-4xl">0건</b><span class="text-sm text-white/60">유출 · 개인정보 원문</span></div>
+    </div>
+    <p class="mt-6 text-sm text-white/60">Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대로 옮기기 때문입니다. 사내 동의어 임베딩 Recall@4 0.875(word 0.625), 리랭킹 MRR 0.567→1.0, p95 약 10ms(모의).</p>
+  </div>
+</section>
+
+<!-- 부딪힌 문제 -->
+<section class="mx-auto max-w-6xl px-5 py-20">
+  <span class="eyebrow"><i class="fa-solid fa-wrench"></i>Challenges</span>
+  <h2 class="mt-2 font-display text-3xl font-extrabold">만들면서 실제로 고친 것들</h2>
+  <div class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="text-xs font-bold text-muted">최강남 · 평가</span><h3 class="mt-1 font-extrabold">글자는 같은데 숫자가 틀린 답을 통과시키던 검증기</h3><p class="mt-1.5 text-sm text-sub">"매월 10일"을 "매월 25일" 출처로 검증하면 2-gram 겹침으로 통과. 인용한 출처에 없는 숫자를 막는 검사를 추가.</p></div>
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="text-xs font-bold text-muted">김모란 · 정책</span><h3 class="mt-1 font-extrabold">멀티턴이 남의 주제를 끌어오던 문제</h3><p class="mt-1.5 text-sm text-sub">"팀장이 야근 시키는데 이거 불법이야?"가 앞 대화 '배포'로 바뀜. 자기 내용어가 없는 질문에만 앞 주제를 채우도록.</p></div>
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="text-xs font-bold text-muted">홍기흥 · 백엔드</span><h3 class="mt-1 font-extrabold">'내' 질문에 규정 문장만 주던 문제</h3><p class="mt-1.5 text-sm text-sub">토큰의 입사일·고용 상태로 계산하는 도구 5종. 근거 규정이 보일 때만 계산해서 권한도 지킨다.</p></div>
+    <div class="rounded-2xl border border-line bg-white p-6 shadow-soft"><span class="text-xs font-bold text-muted">박미금 · 검색</span><h3 class="mt-1 font-extrabold">담당자 명단이 답이 되어 버리던 문제</h3><p class="mt-1.5 text-sm text-sub">'해외 파견 제도'를 명단 한 줄로 답함. 명단은 검색 근거에서 빼고 담당자 연결에만 쓰니 '근거 없음 + 박미금(내선 2102)'.</p></div>
+  </div>
+</section>
+
+<!-- 화면 -->
+<section id="gallery" class="scroll-mt-20 border-y border-line bg-white px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <span class="eyebrow"><i class="fa-solid fa-display"></i>Interface</span>
+    <h2 class="mt-2 font-display text-3xl font-extrabold">'온보딩 메트로' — 입사 여정을 지하철 노선으로</h2>
+    <p class="mt-3 max-w-3xl text-sub">랜딩은 상용 HR SaaS 처럼 히어로 · 노선도 · <b class="text-ink">개찰구</b>(사원증 4장을 태그해 출근). 본 화면은 상단 고정 <b class="text-ink">노선 안내판</b>(지금 역이 맥박) + 사원증·메뉴 사이드바 + 작업 화면 + 도우미 레일.
+      Tailwind 반응형(1440 · 900 · 390), Font Awesome, Pretendard·Paperlogy(눈누), Unsplash 사진.</p>
+    <div class="mt-10 grid gap-8 md:grid-cols-2">
+      <figure><img class="shot" src="docs/images/01_login.png" alt="랜딩"><figcaption class="mt-3 text-sm font-bold">랜딩 — 히어로 · 노선도 · 개찰구</figcaption></figure>
+      <figure><img class="shot" src="docs/images/02_badges.png" alt="개찰구"><figcaption class="mt-3 text-sm font-bold">개찰구 — 사원증 4장(속성 = 권한)</figcaption></figure>
+      <figure><img class="shot" src="docs/images/03_chat_procedure.png" alt="절차 안내"><figcaption class="mt-3 text-sm font-bold">절차 안내 — 선행 과제 사슬</figcaption></figure>
+      <figure><img class="shot" src="docs/images/04_chat_multiturn.png" alt="멀티턴"><figcaption class="mt-3 text-sm font-bold">멀티턴 — 앞 대화 주제로 보완</figcaption></figure>
+      <figure><img class="shot" src="docs/images/05_refusals.png" alt="반려와 담당자"><figcaption class="mt-3 text-sm font-bold">반려 도장 · 근거 없음 → 담당자</figcaption></figure>
+      <figure><img class="shot" src="docs/images/07_onboarding.png" alt="내 온보딩"><figcaption class="mt-3 text-sm font-bold">내 온보딩 — 세로 노선도 체크리스트</figcaption></figure>
+      <figure><img class="shot" src="docs/images/08_docs.png" alt="문서함"><figcaption class="mt-3 text-sm font-bold">문서함 — 내 속성으로 보이는 문서</figcaption></figure>
+      <figure><img class="shot" src="docs/images/12_stepup_ok.png" alt="step-up"><figcaption class="mt-3 text-sm font-bold">인사팀 step-up (hr:admin)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 팀 -->
+<section id="team" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+  <span class="eyebrow"><i class="fa-solid fa-users"></i>Team 0조</span>
+  <h2 class="mt-2 font-display text-3xl font-extrabold">폴더마다 주인이 있습니다</h2>
+  <div class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-5">
+    <div class="rounded-2xl border border-line bg-white p-5 text-center shadow-soft"><img src="ui/assets/avatar_kim.png" alt="" class="mx-auto h-16 w-16 rounded-full"><b class="mt-3 block">김모란</b><span class="text-xs text-sub">PM · 답변 정책·골든셋</span></div>
+    <div class="rounded-2xl border border-line bg-white p-5 text-center shadow-soft"><img src="ui/assets/avatar_lee.png" alt="" class="mx-auto h-16 w-16 rounded-full"><b class="mt-3 block">이오리</b><span class="text-xs text-sub">데이터 · HWP 파서·작성기</span></div>
+    <div class="rounded-2xl border border-line bg-white p-5 text-center shadow-soft"><img src="ui/assets/avatar_park.png" alt="" class="mx-auto h-16 w-16 rounded-full"><b class="mt-3 block">박미금</b><span class="text-xs text-sub">검색 · ABAC·절차 그래프</span></div>
+    <div class="rounded-2xl border border-line bg-white p-5 text-center shadow-soft"><img src="ui/assets/avatar_hong.png" alt="" class="mx-auto h-16 w-16 rounded-full"><b class="mt-3 block">홍기흥</b><span class="text-xs text-sub">백엔드 · 속성 클레임·도구</span></div>
+    <div class="rounded-2xl border border-line bg-white p-5 text-center shadow-soft"><img src="ui/assets/avatar_bot.png" alt="" class="mx-auto h-16 w-16 rounded-full"><b class="mt-3 block">최강남</b><span class="text-xs text-sub">화면·QA · 메트로 UI·평가</span></div>
+  </div>
+</section>
+
+<footer class="border-t border-line bg-white px-5 py-10">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-sm text-sub">
+    <span>© 0조 · buddypick · 모든 회사·인물·데이터는 교육용 가상 데이터입니다</span>
+    <span>사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard·Paperlogy(눈누) · Outfit·JetBrains Mono·Gaegu(Google Fonts) · <a href="https://github.com/codelabai/buddypick" class="font-bold text-brand-dark">GitHub</a></span>
+  </div>
+</footer>
 </body>
 </html>

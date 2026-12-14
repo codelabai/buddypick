@@ -7,7 +7,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![HWP](https://img.shields.io/badge/HWP%205.0-binary%20parser-1e64c8?style=flat-square)
 ![ABAC](https://img.shields.io/badge/권한-ABAC%20(본부·직급·인사팀)-12a594?style=flat-square)
-![Tests](https://img.shields.io/badge/pytest-55%20passed-1f8a70?style=flat-square)
+![Tests](https://img.shields.io/badge/pytest-56%20passed-1f8a70?style=flat-square)
 
 > 가상 IT 회사 **가람소프트**의 신입사원이 취업규칙(HWP)·복리후생·IT 가이드·팀 업무 문서를 **자기 본부·직급·고용 상태에 맞게**
 > 찾아 출처와 함께 답을 받는 온보딩 챗봇 '버디'입니다. 연차·수습 종료일은 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결합니다.
@@ -42,7 +42,7 @@
 
 | 골든셋 | Ragas 4지표 (게이트 0.85) | 정보 유출 | 개인정보 원문 | p95 | 테스트 |
 |---|---|---|---|---|---|
-| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **55 passed** |
+| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **56 passed** |
 
 Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대로 옮기기 때문입니다. 실제 LLM 을 연결하면 낮아질 수 있습니다.
 
@@ -65,10 +65,10 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 
 ### 화면
 
-| 랜딩 — 사원증 고르기 | 절차 안내 + 멀티턴 |
+| 랜딩 — 히어로 · 노선도 · 개찰구 | 절차 안내 — 선행 과제 사슬 |
 |---|---|
 | ![landing](docs/images/01_login.png) | ![procedure](docs/images/03_chat_procedure.png) |
-| **근거 없음 → 담당자 연결 · 반려 도장** | **내 온보딩 체크리스트** |
+| **근거 없음 → 담당자 연결 · 반려 도장** | **내 온보딩 — 세로 노선도** |
 | ![refusal](docs/images/05_refusals.png) | ![onboarding](docs/images/07_onboarding.png) |
 | **문서함 — 내 속성으로 보이는 문서** | **인사팀 step-up (hr:admin)** |
 | ![docs](docs/images/08_docs.png) | ![stepup](docs/images/12_stepup_ok.png) |
@@ -83,7 +83,7 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 | **이오리** | 데이터 엔지니어 | 수집·파싱 | **HWP 5.0 바이너리 파서·작성기**, HWPX·DOCX·CSV 파서, 구역 권한 매니페스트, 마스킹 | `app/ingest/` `data/` |
 | **박미금** | 검색 엔지니어 | 검색·권한 | **ABAC 정책 언어**, 권한 선필터 하이브리드 검색·리랭킹, 절차 그래프 | `app/domain.py` `app/search/` `app/graph/` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증 | 속성 클레임 OAuth 2.1+PKCE+OIDC, hr:admin step-up, 개인화 도구 5종, 체크리스트 API | `app/main.py` `app/security/` `app/answer/tools.py` |
-| **최강남** | 프론트엔드 · QA | 화면·평가 | '펼친 플래너' UI(다이어리 두 쪽 로그인·바인더 인덱스 탭·책상 일력·결재 도장), Ragas·비교 실험, pytest 55개 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가 | '온보딩 메트로' UI(노선 안내판·개찰구 로그인·세로 노선도·결재 도장, Tailwind 반응형), Ragas·비교 실험, pytest 56개 | `ui/` `eval/` `tests/` |
 
 ---
 
@@ -92,7 +92,7 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 | 영역 | 선택 | 이유 | 대안 |
 |---|---|---|---|
 | API | FastAPI 0.166 · Pydantic 2 | 의존성 주입으로 scope 검사, SSE·WebSocket 기본 지원 | Flask (비동기·검증 직접 구현) |
-| 화면 | Streamlit 1.68 | Python 만으로 채팅·체크리스트·그래프, Cloud 무료 배포 | React (별도 빌드·배포) |
+| 화면 | Streamlit 1.68 + Tailwind CSS 3.4(사전 빌드) | Python 만으로 채팅·체크리스트·그래프, Cloud 무료 배포. 유틸리티 클래스로 반응형 카드 레이아웃 | React (별도 빌드·배포) |
 | HWP | **olefile 0.47** + 직접 레코드 파서 | OLE 컨테이너만 라이브러리로 열고 레코드 해석은 직접 — 동작 원리를 설명할 수 있다 | pyhwp (Python 2 시대·유지보수 중단), 한컴 API (윈도우·라이선스) |
 | DOCX·PPTX·HWPX | zipfile + ElementTree | 의존성 없이 XML 을 직접 읽어 구조(제목 스타일·표)를 보존 | python-docx (스타일·표 접근은 같지만 의존성 추가) |
 | 인증 | 자체 인가 서버 (RS256, PKCE, OIDC) | 속성 클레임·scope 상한·step-up 을 직접 시연 | Keycloak (무겁고 수업 범위 밖) |
@@ -106,7 +106,7 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 
 ```mermaid
 flowchart LR
-  U[신입 · 브라우저] --> UI[Streamlit<br/>펼친 플래너]
+  U[신입 · 브라우저] --> UI[Streamlit<br/>온보딩 메트로]
   UI -- 인가 코드 + PKCE --> AS[인가 서버 :8021<br/>RS256 · OIDC · 속성 클레임]
   UI -- Bearer 토큰 · SSE --> API[FastAPI :8020]
   API -- JWKS 공개키 --> AS
@@ -157,33 +157,32 @@ sequenceDiagram
 | 사용자별 캐시 | 개인화 답변이 있어 (사용자, 질문) 키 | 015 |
 | 인증 | OAuth 2.1+PKCE, OIDC id_token, 속성 클레임, scope 상한(인사팀만 hr:admin), step-up | 009~016 |
 
-### 화면 디자인 — '펼친 플래너' 레이아웃
+### 화면 디자인 — '온보딩 메트로' 레이아웃
 
-앞의 두 예시는 모두 '상단 헤더 + 탭 + 히어로' 구조였습니다. buddypick 은 **레이아웃 자체를 신입의 다이어리**로 바꿨습니다.
+신입의 첫 92일을 **지하철 노선 하나**로 봅니다. 다섯 역(입사 첫날 코랄 · 첫 주 허니 · 첫 달 민트 · 수습 기간 코발트 · 정규직 전환 그레이프)이
+랜딩의 노선도, 본 화면의 상단 고정 **노선 안내판**, '내 온보딩'의 **세로 노선도**를 관통합니다. 상용 HR SaaS 와 같은 구성(고정 상단바 · 히어로 · 카드 · 사이드바)에 주제를 입혔습니다.
 
 | 화면 | 구조 |
 |---|---|
-| 로그인 | 책상 위에 **펼친 다이어리 두 쪽** — 왼쪽은 버디가 쓴 환영 편지(오늘 날짜·할 수 있는 일·포스트잇 지표), 오른쪽은 레일에 걸린 **사원증 4장**(2×2). 가운데 스프링 제본 |
-| 본 화면 | **3단 책상** — 왼쪽 남색 **바인더 표지**(내 사원증 + 세로 **인덱스 탭** 메뉴 + 속성 클레임·로그인 경로·퇴근) · 가운데 **펼친 쪽**(바인더 구멍·붉은 여백선, 메뉴별 내용) · 오른쪽 **책상 소품**(일력·온보딩 진행 링·'지금 할 일' 포스트잇·추천 질문·대화 맥락·사내 용어) |
-| 날짜 | 일력·편지·쪽 머리의 날짜는 **오늘 날짜**로 자동. 시연 신입의 입사일은 오늘 기준 상대 날짜라 D+N 이 항상 같다 |
+| 랜딩 | 고정 상단바(앵커 메뉴 · 시스템 상태) → 히어로(Unsplash 사진 위에 떠 있는 절차 답변·진행 링·'반려' 도장 카드) → **입사 여정 노선도**(남색 밴드) → **개찰구**(사원증 4장을 태그해 출근 · 직접 로그인 PKCE) → 답변 경로 5종 → 같은 질문, 다른 사원증(ABAC 표) → RAG 파이프라인 8정거장 → 품질 지표 → 푸터 |
+| 본 화면 | 상단 고정 **노선 안내판**(지금 역이 맥박 · D+N · 계정 메뉴: 토큰 클레임·scope·PKCE 단계·대화 지우기·퇴근) · 왼쪽 사원증 + 아이콘 메뉴 + 내 속성 범위 + 시스템 상태 · 가운데 작업 화면 · (버디에게 묻기) 오른쪽 도우미 레일(진행 링·다음 정차역·추천 질문·대화 맥락·사내 용어) |
+| 반응형 | Tailwind 그리드 + 셸 CSS — 1180px 아래에서 레일이 아래로, 920px 아래에서 사이드바가 위로(메뉴는 가로 칩), 640px 아래 한 줄. 1440 · 900 · 390 폭으로 확인 |
+| 날짜 | 노선 안내판·페이지 머리의 날짜는 **오늘 날짜**로 자동. 시연 신입의 입사일은 오늘 기준 상대 날짜라 D+N 이 항상 같다. 정규직(수습 면제)은 '정규직 전환' 역에 선다 |
 
 | 요소 | 모티프 |
 |---|---|
 | 로고·파비콘 | 사원증 클립이 달린 웃는 말풍선 '버디' + 코랄 알림 점 |
-| 답변 경로 | 업무 도구 아이콘: 문서(검색)·순서도(절차)·계산기(개인 계산)·명함(담당자)·도장(정책) |
-| 거절 · 근거 없음 | 빨간 **'반려' 결재 도장** · 마스킹 테이프 붙은 **포스트잇** + 담당자 명함 |
-| 내 온보딩 | 단계별 체크리스트(입사 첫날·첫 주·첫 달·수습 기간·전환 후), 완료 과제에 '완료' 도장, 자물쇠(선행 과제) |
+| 로그인 | **개찰구** — 본부 색 띠·사원증 고리 구멍·사번 바코드·수습/정규 배지·할 수 있는 것/없는 것. 사원증 속성이 곧 권한이라는 뜻 |
+| 답변 경로 | Font Awesome 업무 도구 아이콘: 돋보기(검색)·노선(절차)·계산기(개인 계산)·명함(담당자)·도장(정책) + 경로별 색 |
+| 거절 · 근거 없음 | 빨간 **'반려' 결재 도장** · 마스킹 테이프 붙은 **메모** + 담당자 명함(내선) |
+| 내 온보딩 | 역(단계)마다 색이 다른 **세로 노선**, 과제는 정차역 카드(체크박스·설명·선행 과제), 완료 과제에 '완료' 도장, 자물쇠(대기) |
 | 사내 용어 | 답변 속 1on1·코어타임·배포 프리즈에 점선 밑줄, 마우스를 올리면 뜻 |
 
----|---|
-| 로고·파비콘 | 사원증 클립이 달린 웃는 말풍선 '버디' + 코랄 알림 점 |
-| 상단 고정 헤더 | 탁상 달력(오늘·입사 D+N), 온보딩 진행 링, 계정 칩(원형 아바타), 다이어리 박음질·마스킹 테이프 |
-| 로그인 | 랜야드에 걸린 **사원증 4장** — 본부 색 띠·사번·수습/정규 표시·바코드. 사원증 속성이 곧 권한이라는 뜻 |
-| 탭 | 다이어리 **인덱스 탭**(탭마다 색) |
-| 답변 경로 | 업무 도구 아이콘: 문서(검색)·순서도(절차)·계산기(개인 계산)·명함(담당자)·도장(정책) |
-| 거절 · 근거 없음 | 빨간 **'반려' 결재 도장** · 마스킹 테이프 붙은 **포스트잇** + 담당자 명함 |
-| 내 온보딩 | 단계별 체크리스트(입사 첫날·첫 주·첫 달·수습 기간·전환 후), 완료 과제에 '완료' 도장, 자물쇠(선행 과제), '지금 할 일' 포스트잇 |
-| 사내 용어 | 답변 속 1on1·코어타임·배포 프리즈에 점선 밑줄, 마우스를 올리면 뜻 |
+| 자산 | 출처 |
+|---|---|
+| 글꼴 | 본문 Pretendard Variable · 제목 Paperlogy(눈누) · 숫자 Outfit · 코드 JetBrains Mono · 손글씨 Gaegu(Google Fonts) |
+| 아이콘 · 사진 | Font Awesome 6.7.2 Free · Unsplash(환영·멘토링 사진). 아바타·마스코트는 `ui/assets/make_*.py` 로 생성 |
+| 스타일 | Tailwind CSS 3.4(`ui/tailwind.css` 를 미리 빌드해 커밋 — Cloud 에 Node 불필요) + `ui/theme.css`(Streamlit 위젯·노선·사원증·도장) |
 
 ---
 
@@ -235,7 +234,7 @@ sequenceDiagram
 ## 9. 테스트 방법과 결과
 
 ```bat
-.venv\Scripts\python -m pytest -q        :: 55 passed (약 7초)
+.venv\Scripts\python -m pytest -q        :: 56 passed (약 10초)
 .venv\Scripts\python -m eval.run_eval    :: 골든셋·Ragas·유출·비교 → eval/report.md
 ```
 
@@ -315,6 +314,7 @@ run.bat
 ```bat
 .venv\Scripts\python -m streamlit run ui/app.py
 python data/make_data.py        :: 가상 문서 15종 다시 만들기 (HWP 바이너리 포함)
+npm install && npm run build:css :: ui/*.py 의 Tailwind 클래스를 바꿨을 때만 (ui/tailwind.css 다시 만들기)
 ```
 시연 계정(비밀번호 demo1234): `kim.new` 김모란 · `lee.sales` 이오리 · `hong.lead` 홍기흥 · `park.hr` 박미금. 키 없이 모의 모드로 모든 기능이 동작하며, `.env` 에 `GEMINI_API_KEY` 를 넣으면 실제 모델을 씁니다.
 
@@ -334,8 +334,9 @@ buddypick/
 │  └─ main.py              FastAPI                                          (홍기흥)
 ├─ data/                   make_data.py · hwp_writer.py(CFB+레코드) · manifest.json · raw/   (이오리)
 ├─ eval/                   golden 25 · ragas_lite · compare · run_eval       (최강남·김모란)
-├─ tests/                  55개                                              (최강남)
-├─ ui/                     app.py · buddyviz.py · style.css · assets/        (최강남)
+├─ tests/                  56개                                              (최강남)
+├─ ui/                     app.py(부팅·라우터) · bp_public(랜딩) · bp_shell(셸·채팅) · bp_pages(메뉴)
+│                          bp_client(API·OAuth·SSE) · bp_components · theme.css · tailwind.* · assets/   (최강남)
 └─ docs/                   00 Day 매핑 · 01~06 단계 문서 · images/
 ```
 

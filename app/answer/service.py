@@ -18,7 +18,7 @@ from ..config import settings
 from ..domain import Principal, expand_query
 from ..ingest.index import Chunk, KnowledgeIndex
 from ..search.retriever import search
-from .llm import NOT_FOUND, MockLLM, build_prompt, echo_frame, estimate_usage, make_llm
+from .llm import NOT_FOUND, MockLLM, build_prompt, estimate_usage, make_llm
 from .memory import AnswerCache, ConversationStore, context_topic, rewrite_query
 from .policy import CITE_RE, REFUSALS, detect_refusal, verify_citations
 from .tools import ELIGIBLE_TOPICS, RULE_OF_TASK, annual_leave, deadline, eligibility, find, find_owner, probation
