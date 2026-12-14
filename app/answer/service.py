@@ -18,7 +18,7 @@ from ..config import settings
 from ..domain import Principal, expand_query
 from ..ingest.index import Chunk, KnowledgeIndex
 from ..search.retriever import search
-from .llm import NOT_FOUND, MockLLM, build_prompt, estimate_usage, make_llm
+from .llm import MockLLM, build_prompt, estimate_usage, make_llm, is_not_found, safe_error
 from .memory import AnswerCache, ConversationStore, context_topic, rewrite_query
 from .policy import CITE_RE, REFUSALS, detect_refusal, verify_citations
 from .tools import ELIGIBLE_TOPICS, RULE_OF_TASK, annual_leave, deadline, eligibility, find, find_owner, probation
@@ -239,16 +239,16 @@ class RagService:
         try:
             answer = self.llm.answer(q, sources)
         except Exception as e:  # 외부 LLM 장애가 나도 서비스는 계속된다
-            answer, result["issues"] = self.fallback.answer(q, sources), [f"LLM 오류: {type(e).__name__}"]
+            answer, result["issues"] = self.fallback.answer(q, sources), [f"LLM 오류: {safe_error(e)}"]
             result["model"] = f"{self.fallback.name} (LLM 장애로 대체)"
-        issues = verify_citations(answer, sources)
+        issues = [] if is_not_found(answer) else verify_citations(answer, sources)
         if issues and self.llm is not self.fallback:
             result["issues"] += issues
             answer = self.fallback.answer(q, sources)
             result["model"] = f"{self.fallback.name} (인용 검증 실패로 대체)"
             issues = verify_citations(answer, sources)
         result["issues"] += issues
-        if answer.strip().startswith(NOT_FOUND):
+        if is_not_found(answer):
             self._no_evidence(result, q, p)
             return
         answer, used = self._renumber(answer, hits)
