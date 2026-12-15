@@ -43,7 +43,7 @@ def onboarding_page(o: dict) -> None:
     with st.container(key="card_dag"):
         show(card_head("온보딩 절차 그래프", "fa-diagram-project",
                        pill("완료", "brand", dot=True) + pill("지금 할 수 있음", "honey", dot=True) + pill("선행 과제 남음", "gray", dot=True)))
-        st.graphviz_chart(o["dot"], width="stretch")
+        st.graphviz_chart(o["dot"], width="content")
 
 
 def task_row(t: dict, tl: list[dict]) -> None:

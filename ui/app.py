@@ -118,3 +118,9 @@ if not ss.token:
 else:
     import bp_shell
     bp_shell.app_shell()
+
+view = ((ss.user or {}).get("username"), ss.get("menu"))
+if ss.setdefault("view", view) != view:  # 로그인·계정 전환·메뉴 이동 때 Streamlit 은 스크롤 위치를 그대로 두므로 맨 위로 올린다
+    ss.view, ss.view_n = view, ss.get("view_n", 0) + 1  # 내용이 같으면 Streamlit 이 앞 요소를 재사용해 스크립트를 다시 실행하지 않는다
+    st.html(f"<script data-n='{ss.view_n}'>document.querySelector('[data-testid=stMain]')?.scrollTo({{top: 0}})</script>",
+            unsafe_allow_javascript=True)
