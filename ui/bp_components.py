@@ -97,8 +97,8 @@ def pill(text: str, tone: str = "gray", ico: str = "", dot: bool = False) -> str
 
 
 def policy_tag(text: str) -> str:
-    return (f"<span class='inline-flex items-center gap-1 rounded-md border border-dashed border-line bg-paper px-1.5 py-px font-mono "
-            f"text-[.68rem] font-bold text-ink-2'>{icon('fa-key', 'text-[.6rem] text-muted')}{esc(text)}</span>")
+    return (f"<span class='inline-flex items-center gap-1 rounded-md border border-dashed border-line bg-paper px-1.5 py-0.5 font-sans "
+            f"text-[.74rem] font-semibold leading-tight tracking-[-.01em] text-ink-2'>{icon('fa-key', 'text-[.62rem] text-muted')}{esc(text)}</span>")
 
 
 # ---------------------------------------------------------------- 답변 경로 다섯 가지

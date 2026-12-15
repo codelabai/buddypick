@@ -28,7 +28,7 @@ module.exports = {
         sans: ['"Pretendard Variable"', "Pretendard", "-apple-system", "system-ui", '"Malgun Gothic"', "sans-serif"],
         display: ['"Paperlogy"', '"Pretendard Variable"', "sans-serif"],
         num: ['"Outfit"', '"Pretendard Variable"', "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "Consolas", "monospace"],
+        mono: ['"JetBrains Mono"', '"Pretendard Variable"', "ui-monospace", "Consolas", "monospace"],   // JetBrains Mono 에는 한글이 없다 → 한글은 Pretendard 로
         hand: ['"Gaegu"', '"Pretendard Variable"', "cursive"],
       },
       boxShadow: {
