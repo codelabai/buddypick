@@ -9,6 +9,27 @@ x-common: &common
     REDIS_URL: redis://redis:6379/0
 
 services:
+  # 선택 DB — `docker compose --profile db up -d postgres neo4j` 로만 켠다 (기본 기동에는 없음).
+  # 켠 뒤 .env 에 아래 주소를 넣고 API 를 다시 띄우면 실제 DB 경로로 동작한다. 둘 다 실기동 미검증.
+  #   BUDDY_DATABASE_URL=postgresql://postgres:buddy-local-dev@127.0.0.1:5432/buddypick
+  #   NEO4J_URI=bolt://127.0.0.1:7687  NEO4J_USER=neo4j  NEO4J_PASSWORD=buddy-local-dev
+  postgres:
+    image: pgvector/pgvector:pg16
+    profiles: ["db"]
+    environment: { POSTGRES_PASSWORD: buddy-local-dev, POSTGRES_USER: postgres, POSTGRES_DB: buddypick }
+    ports: ["5432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d buddypick"], interval: 5s, retries: 10 }
+
+  neo4j:
+    image: neo4j:5.26
+    profiles: ["db"]
+    environment: { NEO4J_AUTH: neo4j/buddy-local-dev }
+    ports: ["7474:7474", "7687:7687"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      retries: 20
+
   redis:
     image: redis:7-alpine
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }

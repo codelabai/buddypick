@@ -7,7 +7,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![HWP](https://img.shields.io/badge/HWP%205.0-binary%20parser-1e64c8?style=flat-square)
 ![ABAC](https://img.shields.io/badge/권한-ABAC%20(본부·직급·인사팀)-12a594?style=flat-square)
-![Tests](https://img.shields.io/badge/pytest-56%20passed-1f8a70?style=flat-square)
+![Tests](https://img.shields.io/badge/pytest-75%20passed-1f8a70?style=flat-square)
 
 > 가상 IT 회사 **가람소프트**의 신입사원이 취업규칙(HWP)·복리후생·IT 가이드·팀 업무 문서를 **자기 본부·직급·고용 상태에 맞게**
 > 찾아 출처와 함께 답을 받는 온보딩 챗봇 '버디'입니다. 연차·수습 종료일은 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결합니다.
@@ -42,7 +42,7 @@
 
 | 골든셋 | Ragas 4지표 (게이트 0.85) | 정보 유출 | 개인정보 원문 | p95 | 테스트 |
 |---|---|---|---|---|---|
-| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **56 passed** |
+| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **75 passed** |
 
 Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대로 옮기기 때문입니다. 실제 LLM 을 연결하면 낮아질 수 있습니다.
 
@@ -83,7 +83,7 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 | **이오리** | 데이터 엔지니어 | 수집·파싱 | **HWP 5.0 바이너리 파서·작성기**, HWPX·DOCX·CSV 파서, 구역 권한 매니페스트, 마스킹 | `app/ingest/` `data/` |
 | **박미금** | 검색 엔지니어 | 검색·권한 | **ABAC 정책 언어**, 권한 선필터 하이브리드 검색·리랭킹, 절차 그래프 | `app/domain.py` `app/search/` `app/graph/` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증 | 속성 클레임 OAuth 2.1+PKCE+OIDC, hr:admin step-up, 개인화 도구 5종, 체크리스트 API | `app/main.py` `app/security/` `app/answer/tools.py` |
-| **최강남** | 프론트엔드 · QA | 화면·평가 | '온보딩 메트로' UI(노선 안내판·개찰구 로그인·세로 노선도·결재 도장, Tailwind 반응형), Ragas·비교 실험, pytest 56개 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가 | '온보딩 메트로' UI(노선 안내판·개찰구 로그인·세로 노선도·결재 도장, Tailwind 반응형), Ragas·비교 실험, pytest 75개 | `ui/` `eval/` `tests/` |
 
 ---
 
@@ -98,7 +98,9 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 | 인증 | 자체 인가 서버 (RS256, PKCE, OIDC) | 속성 클레임·scope 상한·step-up 을 직접 시연 | Keycloak (무겁고 수업 범위 밖) |
 | 권한 | **ABAC 정책 문자열** | 본부×직급×부서 조합을 역할 표 없이 표현, 인사 이동이 곧 권한 변경 | RBAC (조합마다 역할이 늘어남) |
 | 검색 | BM25 + 해시 임베딩 + 절차 그래프 → RRF → 리랭킹 | 키 없이 재현 가능, 채널별 기여를 실측 | 벡터 DB (규모 대비 과함) |
-| 저장소 | Redis (없으면 메모리) | 대화·캐시·체크리스트를 TTL 로 | Postgres (세션 데이터에 과함) |
+| 세션·캐시 | Redis (없으면 메모리) | 대화·캐시·체크리스트를 TTL 로 | Postgres (세션 데이터에 과함) |
+| 벡터 저장소 | PostgreSQL + pgvector (없으면 메모리, Day014) | `BUDDY_DATABASE_URL` 한 줄이면 코사인 순위를 SQL 로 — 설정·장애 때도 같은 결과의 인메모리로 자동 대체 | 벡터 DB 전용 서비스 (규모 대비 과함) |
+| 그래프 저장소 | Neo4j AuraDB (없으면 메모리, Day019) | `NEO4J_URI` 등 설정 시 사슬 탐색·이웃 조회를 실제 Cypher 로 — 대체 경로와 같은 권한 규칙 | (모델은 인메모리와 동일) |
 
 ---
 
@@ -114,7 +116,9 @@ flowchart LR
   SVC --> POL[거부 정책<br/>행동강령]
   SVC --> TOOL[개인화 도구<br/>연차·수습·마감·자격·담당자]
   SVC --> PROC[절차 그래프<br/>선행 과제 사슬]
+  PROC -. 선택 .-> N4J[(Neo4j<br/>미설정·장애 시 메모리)]
   SVC --> SRCH[ABAC 선필터<br/>BM25+벡터+그래프 → RRF → 리랭킹]
+  SRCH -. 선택 .-> PG[(PostgreSQL+pgvector<br/>미설정·장애 시 메모리)]
   SRCH --> IDX[(색인 126청크<br/>문서·구역 정책)]
   IDX <-- 파싱·마스킹 --- RAW[HWP·HWPX·DOCX·MD·XLSX·CSV·HTML]
   SVC --> MEM[(Redis/메모리<br/>대화·캐시·체크리스트)]
@@ -149,7 +153,7 @@ sequenceDiagram
 | 구역 권한 | 주석을 넣을 수 없는 HWP·DOCX 는 매니페스트 `section_acl`(구역 제목 → 정책)로, MD 는 `<!-- acl: -->` 로. 구역 정책은 문서 정책에 **더해진다** | 033~034 |
 | 마스킹 | 주민번호·계좌·휴대전화·이메일을 색인 전에. 내선(4자리)은 업무 연락처라 남김 | 029 |
 | ABAC 검색 | 정책 평가로 열람 가능 청크를 먼저 고르고 BM25·벡터·그래프 RRF → 리랭킹 | 031~034 |
-| 절차 그래프 | Task·Dept·Topic 노드, REQUIRES·OWNED_BY·HANDLED_BY 관계(근거 청크 ID 공유). Neo4j MERGE 스크립트 내보내기 | 019, 036~038 |
+| 절차 그래프 | Task·Dept·Topic 노드, REQUIRES·OWNED_BY·HANDLED_BY 관계(근거 청크 ID 공유). `NEO4J_URI` 설정 시 AuraDB 동기화·Cypher 질의(없으면 인메모리), MERGE 스크립트 내보내기 | 019, 036~038 |
 | 개인화 도구 | 연차(1년 미만 월 1일·15일+2년마다 1일·최대 25일), 수습 종료·평가 마감·전환일, 과제 마감일, 이용 자격, 담당자 찾기 | 003, 023 |
 | 멀티턴 | 지시어·주제 수식어·짧은 생략형만 앞 주제로 보완. 자기 내용이 있는 질문은 건드리지 않음 | 015, 022 |
 | 거부·핸드오프 | 동료 개인정보·규정 우회·법률 판단 거부(행동강령 인용), 근거 없음 → 담당자·내선 | 005, 035 |
@@ -228,13 +232,15 @@ sequenceDiagram
 | 담당자 명단을 검색 근거에서 제외 | '해외 파견 제도'를 명단 한 줄로 답하는 오답 방지 | 명단 내용 질문은 담당자 경로로만 답함 |
 | 캐시를 사용자별로 | 개인화 답변이 섞이지 않음 | 같은 질문 공유 캐시보다 적중률 낮음 |
 | 화면은 오늘 날짜, 시연 신입의 입사일은 오늘 기준 상대 날짜 | 언제 열어도 김모란은 입사 49일째 — 시연 흐름이 날짜에 따라 깨지지 않음 | 날짜가 매일 바뀜 → 테스트·평가는 `BUDDY_TODAY=2027-04-20` 으로 고정 |
+| 외부 DB 는 전부 '설정하면 실제, 아니면 인메모리' — 장애 시에도 조용히 대체 | 키 없이 전체 기능·테스트·시연이 돌고, DB 가 죽어도 서비스가 멈추지 않음 | 인메모리와 DB 경로가 같은 결과를 내도록 순서 규칙을 맞춰야 함(검증으로 고정) — 원장 데이터는 이 방식 부적합(cafepick 참고) |
 
 ---
 
 ## 9. 테스트 방법과 결과
 
 ```bat
-.venv\Scripts\python -m pytest -q        :: 56 passed (약 10초)
+.venv\Scripts\python -m pytest -q        :: 75 passed (약 37초 — pgserver 설치 시 실제 Postgres 왕복 포함,
+                                          :: 없으면 72 passed + 3 skipped, 약 10초)
 .venv\Scripts\python -m eval.run_eval    :: 골든셋·Ragas·유출·비교 → eval/report.md
 ```
 
@@ -246,6 +252,8 @@ sequenceDiagram
 | `test_api.py` | 인증 실패 6종, PRM, hr:admin step-up, 속성별 문서함, 체크리스트 잠금(409), 팀장 전용 팀 현황, SSE·WebSocket, 토큰 버킷 |
 | `test_oauth.py` | PKCE 전체 흐름(속성 클레임), nonce·aud, 코드 재사용, scope 상한(인사팀만 hr:admin) |
 | `test_eval.py` | 골든셋 25/25·품질 게이트·유출 0·평가자 보정 |
+| `test_pgstore.py` | pgvector 동기화·권한 필터 검색·인메모리 경로와 hits 일치·죽은 저장소 대체·자동 연결. 실DB 왕복은 pgserver 설치 시에만(없으면 skip) |
+| `test_neo4jstore.py` | Neo4j 동기화 MERGE 구성·근거 필터 전달·메모리 순서 일치·장애 시 인메모리 대체(가짜 드라이버 — 실서버 왕복 미검증) |
 
 ### 비교 실험 (실측)
 

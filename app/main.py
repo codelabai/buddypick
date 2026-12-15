@@ -141,6 +141,8 @@ def health():
     return {"status": "ok" if s else "starting", "chunks": len(s.index.chunks) if s else 0,
             "docs": len(s.index.docs) if s else 0, "model": s.llm.name if s else None,
             "memory": s.store.backend if s else None, "embedder": s.index.embedder.name if s else None,
+            "vector_store": s.index.vector_backend if s else None,
+            "graph_store": s.index.graph_backend if s else None,
             "graph": s.index.graph.stats() if s else None, "index_ms": state.index_ms, "build": _build_sig(),
             "today": settings.today.isoformat()}
 

@@ -27,6 +27,13 @@ class Settings:
     gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     openai_model: str = field(default_factory=lambda: _env("OPENAI_MODEL", "gpt-4o-mini"))
     redis_url: str = field(default_factory=lambda: _env("REDIS_URL"))
+    # PostgreSQL + pgvector 벡터 저장소 (Day014). BUDDY_DATABASE_URL 이 우선, 없으면 플랫폼 표준 DATABASE_URL.
+    # 비어 있거나 연결할 수 없으면 인메모리 벡터 검색으로 자동 대체한다(색인은 파생 데이터라 다시 만들 수 있음).
+    database_url: str = field(default_factory=lambda: _env("BUDDY_DATABASE_URL") or _env("DATABASE_URL"))
+    # Neo4j 절차 그래프 (Day019). 세 값이 모두 있을 때만 AuraDB 등 실제 Neo4j 에 동기화·질의한다.
+    neo4j_uri: str = field(default_factory=lambda: _env("NEO4J_URI"))
+    neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USER"))
+    neo4j_password: str = field(default_factory=lambda: _env("NEO4J_PASSWORD"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8021"))      # 인가 서버
     resource_uri: str = field(default_factory=lambda: _env("RESOURCE_URI", "https://buddypick.local/api"))
     # 오늘 날짜. 화면·API 는 실제 오늘을 쓰고, 테스트·평가는 BUDDY_TODAY=2027-04-20 으로 고정해 결과가 날짜에 흔들리지 않게 한다

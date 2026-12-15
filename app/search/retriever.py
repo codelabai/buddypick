@@ -69,6 +69,36 @@ def rerank_score(query: str, chunk: Chunk, vec_sim: float) -> float:
     return 0.55 * coverage + 0.20 * max(vec_sim, 0.0) + 0.25 * topic
 
 
+def vector_channel(index: KnowledgeIndex, qv: list[float], allowed: list[int], candidates: int) -> tuple[dict, dict]:
+    """벡터 채널 순위·유사도. PostgreSQL + pgvector 저장소가 살아 있으면 그쪽에서 계산하고 (Day014),
+    없거나 질의가 실패하면 인메모리 코사인으로 계산한다. 어느 쪽이든 (순위 사전, 유사도 사전) 을 돌려준다."""
+    store = index.vector_store
+    if store is not None and not store.dead:
+        try:
+            id_pos = {c.chunk_id: i for i, c in enumerate(index.chunks)}
+            ids = [index.chunks[i].chunk_id for i in allowed]
+            rows = store.search(qv, ids, candidates)
+            vec_rank = {id_pos[cid]: r for r, (cid, _) in enumerate(rows, 1) if cid in id_pos}
+            vec_sim = {id_pos[cid]: sim for cid, sim in rows if cid in id_pos}
+            # 벡터 후보 밖인데 BM25·그래프로 올라온 청크의 유사도는 리랭킹 때 필요하면 인메모리로 채운다
+            return vec_rank, {"pg": vec_sim, "qv": qv}
+        except Exception:
+            pass  # 죽은 저장소 — 아래 인메모리로 (store.dead 는 search 안에서 세워진다)
+    vs = sorted(((cosine(qv, index.chunks[i].vector), i) for i in allowed), reverse=True)
+    vec_rank = {i: r for r, (_, i) in enumerate(vs[:candidates], 1)}
+    return vec_rank, {i: s for s, i in vs}
+
+
+def _sim(similarities: dict, index: KnowledgeIndex, i: int) -> float:
+    """pgvector 경로에서는 후보 밖 청크의 유사도가 없을 수 있다 — 그 청크만 인메모리로 계산한다."""
+    if "pg" in similarities:
+        pg = similarities["pg"]
+        if i not in pg:
+            pg[i] = cosine(similarities["qv"], index.chunks[i].vector)
+        return pg[i]
+    return similarities[i]
+
+
 def search(index: KnowledgeIndex, query: str, p: Principal, k: int = 4, candidates: int = 10,
            use_graph: bool = True, use_rerank: bool = True) -> dict:
     allowed = [i for i, c in enumerate(index.chunks) if c.visible_to(p)]
@@ -76,10 +106,8 @@ def search(index: KnowledgeIndex, query: str, p: Principal, k: int = 4, candidat
         return {"hits": [], "candidates": [], "allowed": 0, "before_rerank": []}
     qv = index.embedder.embed(query)
     bm = sorted(((index.bm25.score(query, i), i) for i in allowed), reverse=True)
-    vs = sorted(((cosine(qv, index.chunks[i].vector), i) for i in allowed), reverse=True)
     bm_rank = {i: r for r, (s, i) in enumerate(bm[:candidates], 1) if s > 0}
-    vec_rank = {i: r for r, (_, i) in enumerate(vs[:candidates], 1)}
-    vec_sim = {i: s for s, i in vs}
+    vec_rank, vec_sim = vector_channel(index, qv, allowed, candidates)
     g_rank = graph_channel(index, query, set(allowed), p) if use_graph else {}
     g_rank = {i: r for i, r in g_rank.items() if r <= candidates}
     fused: dict[int, float] = {}
@@ -90,7 +118,7 @@ def search(index: KnowledgeIndex, query: str, p: Principal, k: int = 4, candidat
     hits = [Hit(index.chunks[i], bm_rank.get(i), vec_rank.get(i), g_rank.get(i), fused[i]) for i in pool]
     before = [h.chunk.chunk_id for h in hits]
     for h, i in zip(hits, pool):
-        h.rerank = rerank_score(query, h.chunk, vec_sim[i])
+        h.rerank = rerank_score(query, h.chunk, _sim(vec_sim, index, i))
     if use_rerank:
         hits.sort(key=lambda h: h.rerank, reverse=True)
     return {"hits": hits[:k], "candidates": hits, "before_rerank": before, "allowed": len(allowed)}

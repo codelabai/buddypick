@@ -65,6 +65,7 @@ class ProcedureGraph:
     tasks: dict[str, Task] = field(default_factory=dict)
     edges: list[Edge] = field(default_factory=list)
     visible: dict[str, object] = field(default_factory=dict)   # 청크 ID → Chunk (권한 확인용)
+    backend: object = None   # graph.neo4jstore.Neo4jBackend — 있으면 탐색·이웃 질의를 Neo4j 에서 실행
 
     # ------------------------------------------------------------ 조회
     def find_task(self, text: str) -> Task | None:
@@ -78,8 +79,11 @@ class ProcedureGraph:
         c = self.visible.get(evidence)
         return c is not None and c.visible_to(p)
 
-    def prerequisites(self, tid: str, p: Principal) -> list[Task]:
-        """선행 과제 전체를 위상 순서(먼저 할 것부터)로. (Cypher: (t)-[:REQUIRES*1..]->(pre))"""
+    def _visible_evidence(self, p: Principal) -> list[str]:
+        return [cid for cid, c in self.visible.items() if c.visible_to(p)]
+
+    def _prereq_order_memory(self, tid: str, p: Principal) -> list[str]:
+        """인메모리 탐색의 위상 순서(먼저 할 것부터). Neo4j 를 쓸 때도 결과를 이 순서에 맞춰 정렬한다."""
         order: list[str] = []
 
         def visit(t: str) -> None:
@@ -91,6 +95,21 @@ class ProcedureGraph:
                         if pre not in order:
                             order.append(pre)
         visit(tid)
+        return order
+
+    def prerequisites(self, tid: str, p: Principal) -> list[Task]:
+        """선행 과제 전체를 위상 순서(먼저 할 것부터)로. (Cypher: (t)-[:REQUIRES*1..]->(pre))
+
+        Neo4j 백엔드가 있으면 도달 가능 집합은 Cypher 가 계산하고, 나열 순서만 인메모리 위상 순서에 맞춘다 —
+        두 경로의 권한 규칙(보이는 근거만 따라감)이 같으므로 결과는 같아야 하고, 실패하면 인메모리로 내려간다.
+        """
+        order = self._prereq_order_memory(tid, p)
+        if self.backend is not None and not self.backend.dead:
+            try:
+                reachable = set(self.backend.prerequisite_ids(tid, self._visible_evidence(p)))
+                order = [t for t in order if t in reachable]
+            except Exception:
+                pass  # 인메모리 결과를 그대로 쓴다
         return [self.tasks[t] for t in order if self.tasks[t].applies_to(p) or t == "T13"]
 
     def status(self, t: Task, p: Principal, done: set[str]) -> str:
@@ -119,7 +138,21 @@ class ProcedureGraph:
         return out
 
     def neighbors(self, entity: str, p: Principal) -> list[Edge]:
-        return [e for e in self.edges if entity in (e.src, e.dst) and self._ok(e.evidence, p)]
+        memory = [e for e in self.edges if entity in (e.src, e.dst) and self._ok(e.evidence, p)]
+        if self.backend is None or self.backend.dead:
+            return memory
+        try:
+            rows = self.backend.neighbor_rows(entity.split(":", 1)[1], self._visible_evidence(p))
+        except Exception:
+            return memory
+        # Neo4j 가 돌려준 관계를 인메모리 관계 순서에 맞춘다 — 복사본이라 같은 관계가 인메모리에 있다
+        pos = {(e.src, e.type, e.dst, e.evidence): e for e in memory}
+        out = []
+        for r in rows:
+            key = (f"{r['sl']}:{r['src']}", r["type"], f"{r['dl']}:{r['dst']}", r["evidence"])
+            if key in pos:
+                out.append(pos[key])
+        return out if out or not memory else memory  # 복사본이 비면(동기화 실패) 인메모리로
 
     def find_entities_in(self, text: str) -> list[str]:
         ents = [f"Topic:{t}" for t in find_topics(text)]

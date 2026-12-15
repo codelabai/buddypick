@@ -84,6 +84,16 @@ class KnowledgeIndex:
         self.docs: dict[str, DocInfo] = {}
         self.bm25: BM25 | None = None
         self.graph = None  # graph.procedure.ProcedureGraph — build 후 채워진다
+        self.vector_store = None   # search.pgstore.PgVectorStore — BUDDY_DATABASE_URL 이 있고 연결됐을 때만
+
+    @property
+    def vector_backend(self) -> str:
+        return self.vector_store.backend if self.vector_store and not self.vector_store.dead else "memory"
+
+    @property
+    def graph_backend(self) -> str:
+        b = getattr(self.graph, "backend", None)
+        return b.backend if b is not None and not b.dead else "memory"
 
     async def _load_doc(self, m: dict) -> tuple[DocInfo, list[Chunk]]:
         path = self.data_dir / "raw" / m["path"]
@@ -120,7 +130,41 @@ class KnowledgeIndex:
         self.bm25 = BM25([f"{c.title} {c.heading} {c.text}" for c in self.chunks])
         from ..graph.procedure import build_graph  # 절차 그래프는 체크리스트·담당자 청크(같은 chunk_id)를 근거로 만든다
         self.graph = build_graph(self.chunks)
+        await asyncio.to_thread(self._connect_stores)
         return self
+
+    def _connect_stores(self) -> None:
+        """설정된 외부 저장소에 맞춰 넣는다. 실패해도 인메모리로 동작하므로 색인은 항상 완성된다.
+
+        벡터는 PostgreSQL + pgvector (Day014), 절차 그래프는 Neo4j (Day019). 둘 다 파일에서 다시 만든
+        파생 데이터라 동기화가 깨져도 원본 색인이 남는다.
+        """
+        import logging
+
+        log = logging.getLogger("buddypick")
+        if settings.database_url:
+            from ..search.pgstore import json_event, open_store
+            store = open_store(dim=self.embedder.dim)
+            if store is not None:
+                try:
+                    n = store.sync([(c.chunk_id, c.vector) for c in self.chunks])
+                    self.vector_store = store
+                    log.info(json_event("pg_vector_synced", rows=n))
+                except Exception as e:
+                    log.warning(json_event("pg_sync_failed", error=type(e).__name__))
+                    store.close()
+        if settings.neo4j_uri and settings.neo4j_user and settings.neo4j_password:
+            from ..graph.neo4jstore import connect, json_event, Neo4jBackend
+            driver = connect()
+            if driver is not None:
+                backend = Neo4jBackend(driver)
+                try:
+                    counts = backend.sync(self.graph)
+                    self.graph.backend = backend
+                    log.info(json_event("neo4j_graph_synced", **counts))
+                except Exception as e:
+                    log.warning(json_event("neo4j_sync_failed", error=type(e).__name__))
+                    backend.close()
 
     def build(self) -> "KnowledgeIndex":
         return asyncio.run(self.build_async())

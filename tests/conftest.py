@@ -4,6 +4,9 @@ import os
 # load_dotenv 는 이미 있는 환경 변수를 덮지 않으므로, app 을 import 하기 전에 빈 값으로 고정한다.
 for _k in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
     os.environ[_k] = ""
+# 외부 저장소도 끈다 — 기본 테스트는 인메모리 경로를 검증하고, 실DB 연동 테스트는 각 테스트가 명시적으로 주소를 넣는다
+for _k in ("REDIS_URL", "BUDDY_DATABASE_URL", "DATABASE_URL", "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"):
+    os.environ[_k] = ""
 
 os.environ.setdefault("BUDDY_TODAY", "2027-04-20")  # 날짜 계산 테스트를 고정 — app 을 import 하기 전에 정한다
 

@@ -8,7 +8,7 @@
 - 가상환경: `py -3.11 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt` (`run.bat` 이 처음 한 번 해 준다)
 - 실행: `run.bat` 또는 `.venv/Scripts/python -m streamlit run ui/app.py --server.port 8501` — 인가 서버(:8021)·API(:8020)는 화면이 자동으로 띄운다
   (boot_api, `app/` 코드 해시가 다르면 그 포트의 서버를 **죽이고** 재기동). 8501 이 다른 프로젝트에 쓰이고 있으면 `--server.port` 만 바꾸면 된다.
-- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest -q` (56개, 약 10초)
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest -q` (75개, 약 37초 — pgserver 설치 시 실제 Postgres 왕복 포함. 없으면 72 pass + 3 skip, 약 10초)
 - 린트: `.venv/Scripts/python -m pyflakes ui app eval tests`
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` — 시간 수치만 바뀌었으면 커밋하지 말 것
 - 계정(비밀번호 demo1234): kim.new 김모란(개발·사원·수습) · lee.sales 이오리(영업·선임·정규) · hong.lead 홍기흥(개발·팀장) · park.hr 박미금(인사팀, step-up 으로 hr:admin)
@@ -32,3 +32,14 @@
 - **스크린샷 검증**: `pip install playwright` 후 설치된 Chrome(`channel="chrome"`)으로 1440 · 900 · 390 폭 확인. Streamlit 은 `stMain` 이 스크롤하므로 full_page 대신 뷰포트 높이를 크게 잡는다.
   `docs/images/` 12장은 1600×1000 으로 찍었다.
 - **파이썬 UI 모듈을 고친 뒤에는 Streamlit 을 재시작**하고 확인할 것(bp_* 모듈은 다시 불러오지 않는다).
+
+## 외부 DB 연동 (2026-12-15 추가, Postgres·Neo4j·Redis)
+
+- 원칙: 전부 '설정하면 실제 DB, 비우거나 장애면 인메모리 자동 대체'. 대화·캐시·체크리스트는 REDIS_URL(기존), 벡터 검색은 BUDDY_DATABASE_URL(또는 DATABASE_URL)의 PostgreSQL + pgvector, 절차 그래프는 NEO4J_URI·NEO4J_USER·NEO4J_PASSWORD 의 Neo4j.
+- 벡터(pgstore.py): `::vector` 문자열 캐스팅 한 경로만 쓴다 — pgvector 파이썬 클라이언트는 의존에 넣지 않는다(리스트 더미가 타입 추론에 민감). register_vector 를 쓸 거면 CREATE EXTENSION '먼저' — 등록 시점에 타입을 조회한다.
+- 권한은 저장소와 무관하게 같아야 한다: 벡터는 '보이는 청크 ID'를 ANY 조건으로, 그래프는 '보이는 근거 ID'를 Cypher 매개변수로 넘긴다. 두 경로의 hits 가 같은 것을 실DB(pgserver) 테스트로 고정했다.
+- neo4j 질의 결과는 인메모리 위상·관계 순서로 재정렬해 두 경로 출력이 같다 — 테스트가 실제 색인으로 일치를 검증. Neo4j 실서버 왕복은 미검증(테스트는 가짜 드라이버).
+- dead 플래그: 한 번 실패한 저장소는 프로세스 재시작까지 쓰지 않는다 — 매 질문마다 2초 타임아웃을 기다리지 않게.
+- pgserver 는 requirements.txt 에 넣지 않는다(테스트 전용 선택 설치, cafepick 과 같은 원칙): `pip install pgserver==0.1.4`
+- settings 는 frozen dataclass — 테스트에서 바꿀 때는 object.__setattr__ 우회 후 반드시 원복.
+- conftest 가 REDIS_URL·BUDDY_DATABASE_URL·DATABASE_URL·NEO4J_* 를 빈 값으로 고정한다 — 사용자 .env 에 실제 DB 가 있어도 테스트는 인메모리 경로.
