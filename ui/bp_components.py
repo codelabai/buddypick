@@ -67,7 +67,8 @@ def mark_img(size: int = 34) -> str:
 def brand(size: int = 36, dark: bool = False, sub: str = "") -> str:
     tc = "text-white" if dark else "text-ink"
     return (f"<div class='flex items-center gap-2.5'>{mark_img(size)}<div class='leading-none'>"
-            f"<div class='font-num text-[1.35rem] font-extrabold tracking-tight {tc}'>buddy<span class='text-brand'>pick</span></div>"
+            f"<div class='font-num text-[1.35rem] font-extrabold tracking-tight {tc}'>buddy<span class='text-brand'>pick</span>"
+            f"<span class='ml-1.5 rounded bg-brand px-1.5 py-0.5 align-middle font-sans text-[.6rem] font-extrabold tracking-widest text-white'>RAG</span></div>"
             + (f"<div class='mt-1 text-[.66rem] font-bold tracking-wide {'text-white/60' if dark else 'text-sub'}'>{esc(sub)}</div>" if sub else "")
             + "</div></div>")
 
