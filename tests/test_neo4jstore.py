@@ -65,9 +65,14 @@ def test_sync_writes_schema_and_all_rows(index):
     backend = Neo4jBackend(driver)
     counts = backend.sync(index.graph)
     queries = [q for q, _ in driver.calls]
-    assert queries[0].strip() == "MATCH (n) DETACH DELETE n"          # 복사본은 통째로 맞춘다
+    # 삭제는 자기 scope 안에서만 — 공유 AuraDB 의 다른 프로젝트 그래프를 지우지 않는다
+    assert queries[0].strip() == "MATCH ()-[r]->() WHERE r.scope = $scope DELETE r"
+    assert queries[1].strip() == "MATCH (n) WHERE n.scope = $scope DELETE n"
+    assert not any("DETACH DELETE" in q for q in queries)
+    assert all(p.get("scope") == "buddypick" for _, p in driver.calls)  # 모든 동기화 질의에 scope 매개변수
     task_merge = next((q, p) for q, p in driver.calls if "MERGE (t:Task" in q)
     assert len(task_merge[1]["rows"]) == len(index.graph.tasks)       # 과제 노드 전부
+    assert "scope: $scope" in task_merge[0]                           # 노드 MERGE 키에 scope 포함
     rel_rows = sum(len(p["rows"]) for q, p in driver.calls if "MERGE (a)-[r:" in q)
     assert rel_rows == len(index.graph.edges)                         # 관계 전부
     assert counts["tasks"] == len(index.graph.tasks)
@@ -92,6 +97,7 @@ def test_prerequisite_ids_passes_evidence_filter():
     assert ids == ["T12", "T07", "T11"]
     assert seen["id"] == "T14"
     assert seen["eids"] == ["CHECKLIST#13.0", "CHECKLIST#6.0"]  # 보이는 근거만 경로에 허용
+    assert seen["scope"] == "buddypick"                          # 공유 AuraDB 분리 scope 도 매개변수로
 
 
 def test_graph_prerequisites_match_memory_order(index, P):

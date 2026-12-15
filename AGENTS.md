@@ -38,6 +38,7 @@
 - 원칙: 전부 '설정하면 실제 DB, 비우거나 장애면 인메모리 자동 대체'. 대화·캐시·체크리스트는 REDIS_URL(기존), 벡터 검색은 BUDDY_DATABASE_URL(또는 DATABASE_URL)의 PostgreSQL + pgvector, 절차 그래프는 NEO4J_URI·NEO4J_USER·NEO4J_PASSWORD 의 Neo4j.
 - 벡터(pgstore.py): `::vector` 문자열 캐스팅 한 경로만 쓴다 — pgvector 파이썬 클라이언트는 의존에 넣지 않는다(리스트 더미가 타입 추론에 민감). register_vector 를 쓸 거면 CREATE EXTENSION '먼저' — 등록 시점에 타입을 조회한다.
 - 권한은 저장소와 무관하게 같아야 한다: 벡터는 '보이는 청크 ID'를 ANY 조건으로, 그래프는 '보이는 근거 ID'를 Cypher 매개변수로 넘긴다. 두 경로의 hits 가 같은 것을 실DB(pgserver) 테스트로 고정했다.
+- 노드·관계는 scope 속성(NEO4J_SCOPE 기본 buddypick)을 달고 동기화·질의 모두 scope 안에서만 — 무료 AuraDB 1개를 6개 프로젝트가 나눠 쓴다. 전체 삭제(MATCH (n) DETACH DELETE n) 금지.
 - neo4j 질의 결과는 인메모리 위상·관계 순서로 재정렬해 두 경로 출력이 같다 — 테스트가 실제 색인으로 일치를 검증. Neo4j 실서버 왕복은 미검증(테스트는 가짜 드라이버).
 - dead 플래그: 한 번 실패한 저장소는 프로세스 재시작까지 쓰지 않는다 — 매 질문마다 2초 타임아웃을 기다리지 않게.
 - pgserver 는 requirements.txt 에 넣지 않는다(테스트 전용 선택 설치, cafepick 과 같은 원칙): `pip install pgserver==0.1.4`

@@ -7,6 +7,10 @@ Neo4j(AuraDB 등)에 MERGE 로 맞춰 넣고 사슬 탐색·이웃 조회를 Cyp
 권한 규칙은 저장소가 바뀌어도 같다: 관계를 따라갈 때는 그 관계의 근거 청크(evidence)가
 질문한 사람에게 보일 때만 따라간다. 보이는 근거 ID 목록을 질의 매개변수로 넘겨 Neo4j 안에서 걸러,
 보이지 않는 관계는 경로에서 아예 빠진다(그래프로 권한을 우회하지 못하게).
+
+무료 AuraDB 인스턴스는 DB 가 하나라 여러 예시 프로젝트가 나눠 쓴다. 그래서 모든 노드·관계에
+scope 속성(프로젝트명)을 달고, 동기화는 자기 scope 안에서만 지우고 다시 쓰며, 질의에는 항상
+scope 조건을 붙인다. 다른 프로젝트의 그래프는 절대 건드리지 않는다.
 """
 from __future__ import annotations
 
@@ -46,8 +50,9 @@ class Neo4jBackend:
     질의가 한 번이라도 실패하면 dead 플래그를 세우고 이후 질의는 인메모리로 내려간다.
     """
 
-    def __init__(self, driver):
+    def __init__(self, driver, scope: str = "buddypick"):
         self.driver = driver
+        self.scope = scope
         self.dead = False
 
     @property
@@ -56,7 +61,10 @@ class Neo4jBackend:
 
     # ------------------------------------------------------------ 동기화
     def sync(self, graph) -> dict:
-        """인메모리 그래프를 Neo4j 에 그대로 맞춘다. 그래프는 작으므로 지우고 다시 넣는다."""
+        """인메모리 그래프를 자기 scope 안에 그대로 맞춘다. 그래프는 작으므로 scope 안에서 지우고 다시 넣는다.
+
+        다른 프로젝트(scope 가 다른 노드·관계)는 절대 지우지 않는다 — 무료 AuraDB 를 나눠 쓰기 때문이다.
+        """
         tasks = [{"id": t.id, "name": t.name, "d_plus": t.d_plus, "deadline": t.deadline,
                   "audience": t.audience, "owner": t.owner} for t in graph.tasks.values()]
         edges = []
@@ -65,22 +73,23 @@ class Neo4jBackend:
             dl, dv = e.dst.split(":", 1)
             edges.append({"sl": sl, "sv": sv, "type": e.type, "dl": dl, "dv": dv, "evidence": e.evidence})
         with self.driver.session() as s:
-            s.execute_write(self._sync_tx, tasks, edges)
+            s.execute_write(self._sync_tx, tasks, edges, self.scope)
         non_task = {(e["sl"], e["sv"]) for e in edges if e["sl"] != "Task"} | {(e["dl"], e["dv"]) for e in edges if e["dl"] != "Task"}
         return {"tasks": len(tasks), "edges": len(edges), "nodes": len(tasks) + len(non_task)}
 
     LABELS = ("Task", "Dept", "Topic")
 
     @staticmethod
-    def _sync_tx(tx, tasks: list[dict], edges: list[dict]) -> None:
-        tx.run("MATCH (n) DETACH DELETE n")
-        tx.run("UNWIND $rows AS row MERGE (t:Task {id: row.id}) "
+    def _sync_tx(tx, tasks: list[dict], edges: list[dict], scope: str) -> None:
+        tx.run("MATCH ()-[r]->() WHERE r.scope = $scope DELETE r", scope=scope)
+        tx.run("MATCH (n) WHERE n.scope = $scope DELETE n", scope=scope)
+        tx.run("UNWIND $rows AS row MERGE (t:Task {id: row.id, scope: $scope}) "
                "SET t.name = row.name, t.d_plus = row.d_plus, t.deadline = row.deadline, "
-               "t.audience = row.audience, t.owner = row.owner", rows=tasks)
+               "t.audience = row.audience, t.owner = row.owner", rows=tasks, scope=scope)
         for label in ("Dept", "Topic"):
             names = sorted({e["sv"] for e in edges if e["sl"] == label} | {e["dv"] for e in edges if e["dl"] == label})
             if names:
-                tx.run(f"UNWIND $names AS name MERGE (n:{label} {{name: name}})", names=names)
+                tx.run(f"UNWIND $names AS name MERGE (n:{label} {{name: name, scope: $scope}})", names=names, scope=scope)
         # 관계는 (출발 레이블, 종류, 도착 레이블) 조합별로 묶는다. 레이블·종류는 코드 안에서 정해진 값뿐이고
         # Cypher 에 매개변수로 못 넣으므로, 화이트리스트 확인 뒤 문자열에 넣는다.
         groups: dict[tuple[str, str, str], list[dict]] = {}
@@ -91,8 +100,8 @@ class Neo4jBackend:
             skey = "id" if sl == "Task" else "name"
             dkey = "id" if dl == "Task" else "name"
             tx.run(
-                f"UNWIND $rows AS row MATCH (a:{sl} {{{skey}: row.sv}}) MATCH (b:{dl} {{{dkey}: row.dv}}) "
-                f"MERGE (a)-[r:{rel}]->(b) SET r.evidence = row.evidence", rows=rows)
+                f"UNWIND $rows AS row MATCH (a:{sl} {{{skey}: row.sv, scope: $scope}}) MATCH (b:{dl} {{{dkey}: row.dv, scope: $scope}}) "
+                f"MERGE (a)-[r:{rel} {{scope: $scope}}]->(b) SET r.evidence = row.evidence", rows=rows, scope=scope)
 
     # ------------------------------------------------------------ 질의
     def prerequisite_ids(self, tid: str, evidence_ids: list[str]) -> list[str]:
@@ -106,9 +115,9 @@ class Neo4jBackend:
         try:
             with self.driver.session() as s:
                 rows = s.run(
-                    "MATCH path = (t:Task {id: $id})-[:REQUIRES*1..]->(pre:Task) "
-                    "WHERE all(r IN relationships(path) WHERE r.evidence IN $eids) "
-                    "RETURN DISTINCT pre.id AS id", id=tid, eids=evidence_ids).value("id")
+                    "MATCH path = (t:Task {id: $id, scope: $scope})-[:REQUIRES*1..]->(pre:Task) "
+                    "WHERE all(r IN relationships(path) WHERE r.scope = $scope AND r.evidence IN $eids) "
+                    "RETURN DISTINCT pre.id AS id", id=tid, eids=evidence_ids, scope=self.scope).value("id")
             return rows
         except Exception as e:
             self.dead = True
@@ -123,11 +132,11 @@ class Neo4jBackend:
             with self.driver.session() as s:
                 result = s.run(
                     "MATCH (n)-[r]-(m) "
-                    "WHERE coalesce(n.id, n.name) = $key AND r.evidence IN $eids "
+                    "WHERE coalesce(n.id, n.name) = $key AND n.scope = $scope AND r.scope = $scope AND r.evidence IN $eids "
                     "RETURN coalesce(startNode(r).id, startNode(r).name) AS src, type(r) AS type, "
                     "       coalesce(endNode(r).id, endNode(r).name) AS dst, r.evidence AS evidence, "
                     "       labels(startNode(r))[0] AS sl, labels(endNode(r))[0] AS dl",
-                    key=key, eids=evidence_ids)
+                    key=key, eids=evidence_ids, scope=self.scope)
                 return [dict(rec) for rec in result]
         except Exception as e:
             self.dead = True
@@ -137,8 +146,8 @@ class Neo4jBackend:
     def stats(self) -> dict | None:
         try:
             with self.driver.session() as s:
-                n = s.run("MATCH (n) RETURN count(n) AS c").value("c")[0]
-                e = s.run("MATCH ()-[r]->() RETURN count(r) AS c").value("c")[0]
+                n = s.run("MATCH (n) WHERE n.scope = $scope RETURN count(n) AS c", scope=self.scope).value("c")[0]
+                e = s.run("MATCH ()-[r]->() WHERE r.scope = $scope RETURN count(r) AS c", scope=self.scope).value("c")[0]
             return {"nodes": n, "edges": e}
         except Exception:
             return None

@@ -34,6 +34,8 @@ class Settings:
     neo4j_uri: str = field(default_factory=lambda: _env("NEO4J_URI"))
     neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USER"))
     neo4j_password: str = field(default_factory=lambda: _env("NEO4J_PASSWORD"))
+    # 공유 AuraDB 에서 이 프로젝트 그래프를 가리는 scope (무료 인스턴스는 DB 가 하나라 프로젝트별로 나눠 쓴다)
+    neo4j_scope: str = field(default_factory=lambda: _env("NEO4J_SCOPE", "buddypick"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8021"))      # 인가 서버
     resource_uri: str = field(default_factory=lambda: _env("RESOURCE_URI", "https://buddypick.local/api"))
     # 오늘 날짜. 화면·API 는 실제 오늘을 쓰고, 테스트·평가는 BUDDY_TODAY=2027-04-20 으로 고정해 결과가 날짜에 흔들리지 않게 한다

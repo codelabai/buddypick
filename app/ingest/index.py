@@ -157,7 +157,7 @@ class KnowledgeIndex:
             from ..graph.neo4jstore import connect, json_event, Neo4jBackend
             driver = connect()
             if driver is not None:
-                backend = Neo4jBackend(driver)
+                backend = Neo4jBackend(driver, settings.neo4j_scope)
                 try:
                     counts = backend.sync(self.graph)
                     self.graph.backend = backend
