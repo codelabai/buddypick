@@ -34,10 +34,10 @@ code{font-family:"JetBrains Mono",Consolas,monospace!important;font-size:.8em!im
   background:#fff;min-height:42px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 [data-testid="stButton"] button p,[data-testid="stFormSubmitButton"] button p{font-weight:700}
 [data-testid="stButton"] button:hover{border-color:var(--brand)!important;color:var(--brand-d)!important;transform:translateY(-1px)}
-[data-testid="stButton"] button[kind="primary"],[data-testid="stFormSubmitButton"] button[kind="primary"]{background:var(--brand)!important;border-color:var(--brand)!important;
+[data-testid="stButton"] button[kind^="primary"],[data-testid="stFormSubmitButton"] button[kind^="primary"]{background:var(--brand)!important;border-color:var(--brand)!important;
   box-shadow:0 10px 24px -12px rgba(18,165,148,.9)}
-[data-testid="stButton"] button[kind="primary"]:hover,[data-testid="stFormSubmitButton"] button[kind="primary"]:hover{background:var(--brand-d)!important;border-color:var(--brand-d)!important}
-[data-testid="stButton"] button[kind="primary"] p,[data-testid="stFormSubmitButton"] button[kind="primary"] p{color:#fff!important;font-weight:800}
+[data-testid="stButton"] button[kind^="primary"]:hover,[data-testid="stFormSubmitButton"] button[kind^="primary"]:hover{background:var(--brand-d)!important;border-color:var(--brand-d)!important}
+[data-testid="stButton"] button[kind^="primary"] p,[data-testid="stFormSubmitButton"] button[kind^="primary"] p{color:#fff!important;font-weight:800}
 [data-testid="stButton"] button[kind="tertiary"]{border:0!important;background:transparent!important;box-shadow:none;min-height:34px;padding:0 6px}
 [data-testid="stButton"] button[kind="tertiary"] p{color:var(--sub)!important}
 [data-testid="stButton"] button:disabled{opacity:.45;transform:none}
@@ -49,6 +49,9 @@ code{font-family:"JetBrains Mono",Consolas,monospace!important;font-size:.8em!im
 [data-testid="stPopoverButton"]{border:1px solid var(--line)!important;background:#fff!important;border-radius:999px!important;min-height:40px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 [data-testid="stPopoverButton"] p{font-weight:700;font-size:.84rem;white-space:nowrap}
 [data-testid="stPopoverBody"]{border-radius:18px!important;border:1px solid var(--line)!important;box-shadow:0 24px 60px -20px rgba(16,24,40,.35)!important}
+/* 계정 메뉴: 폭은 고정하고(로그인 경로를 펼쳐도 옆으로 늘지 않게) 아래로만 자란다. 화면보다 길면 안에서 스크롤 */
+[data-testid="stPopoverBody"]:has(.bp-acct){width:380px!important;min-width:0!important;max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 88px);overflow-y:auto}
+.bp-acct-steps b{white-space:nowrap}.bp-acct-steps div{min-width:0;overflow-wrap:anywhere}
 .st-key-sys_ok [data-testid="stPopoverButton"] p::before,.st-key-sys_warn [data-testid="stPopoverButton"] p::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
 .st-key-sys_ok [data-testid="stPopoverButton"] p::before{background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
 .st-key-sys_warn [data-testid="stPopoverButton"] p::before{background:var(--honey);box-shadow:0 0 0 4px var(--honey-soft)}

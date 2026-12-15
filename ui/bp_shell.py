@@ -93,11 +93,11 @@ def account_menu() -> None:
     p = persona()
     claims = "".join(policy_tag(f"{k}={u[v]}") for k, v in (("본부", "division"), ("부서", "dept"), ("직급", "grade"), ("고용", "status")))
     scopes = "".join(pill(s, "grape" if s == "hr:admin" else "cobalt", "fa-key") for s in ss.oauth["scope"].split() if s != "openid")
-    show(f"{mini_card(p, u)}<div class='mt-3 text-[.72rem] font-bold uppercase tracking-widest text-muted'>토큰 클레임 = 권한</div>"
-         f"<div class='mt-1.5 flex flex-wrap gap-1'>{claims}</div><div class='mt-2 flex flex-wrap gap-1'>{scopes}</div>")
+    show(f"<div class='bp-acct'>{mini_card(p, u)}<div class='mt-3 text-[.72rem] font-bold uppercase tracking-widest text-muted'>토큰 클레임 = 권한</div>"
+         f"<div class='mt-1.5 flex flex-wrap gap-1'>{claims}</div><div class='mt-2 flex flex-wrap gap-1'>{scopes}</div></div>")
     with st.expander("로그인 경로 · PKCE · OIDC", icon=":material/route:"):
-        show("".join(f"<div class='flex gap-2 py-1 text-[.78rem] leading-relaxed text-ink-2'><span class='font-num font-extrabold text-brand'>{i}</span>"
-                     f"<div><b>{esc(name)}</b> — {esc(detail)}</div></div>" for i, (name, detail) in enumerate(ss.oauth["steps"], 1)))
+        show("<div class='bp-acct-steps'>" + "".join(f"<div class='flex gap-2 py-1 text-[.78rem] leading-relaxed text-ink-2'><span class='font-num font-extrabold text-brand'>{i}</span>"
+                     f"<div><b>{esc(name)}</b> — {esc(detail)}</div></div>" for i, (name, detail) in enumerate(ss.oauth["steps"], 1)) + "</div>")
     a, b = st.columns(2)
     if a.button("대화 지우기", width="stretch", icon=":material/ink_eraser:"):
         api("DELETE", "/history")

@@ -18,7 +18,7 @@
 - **구조**: `ui/app.py`(부팅·라우터) → `bp_public.landing()`(로그인 전) / `bp_shell.app_shell()`(로그인 후: 노선 안내판·사이드바·채팅·레일) → `bp_pages`(내 온보딩·문서함·답변 과정·품질·운영).
   세션·API·OAuth·SSE 는 `bp_client`, HTML 부품은 `bp_components`.
 - **Tailwind**: `ui/tailwind.css` 는 미리 컴파일해 커밋한다(Streamlit Cloud 에 Node 불필요). ui/*.py 의 클래스를 바꾸면 `npm install` 후 `npm run build:css`.
-  preflight 끔 · `important: "#root"` · 테마 색(ink·brand·coral·honey·cobalt·grape·night)은 `ui/tailwind.config.js`, 공용 컴포넌트(`bp-card`·`bp-pill`·`bp-th`/`bp-td`…)는 `ui/tailwind.in.css`.
+  preflight 끔 · `important: ":is(#root, #stFloatingOverlayPortal)"` — 팝오버 본문은 #root 밖 포털에 그려져 `#root` 만 두면 팝오버 안 flex·gap 이 사라진다(계정 메뉴가 깨졌던 원인, 2026-12-15) · 테마 색(ink·brand·coral·honey·cobalt·grape·night)은 `ui/tailwind.config.js`, 공용 컴포넌트(`bp-card`·`bp-pill`·`bp-th`/`bp-td`…)는 `ui/tailwind.in.css`.
   클래스는 완전한 문자열로 쓸 것(f"bg-{tone}" 금지 — `bp_components.TONE`/`ICO_TONE` 맵 사용). space-*·divide-* 금지(꺾쇠가 생김).
 - **theme.css**: Streamlit 위젯 재단장 + 반응형 셸 + 노선·사원증·도장. `st.html` 로 주입되므로 **꺾쇠 문자를 쓰지 말 것**(DOMPurify 가 style 을 통째로 지움).
   빌드 후 `grep -c ">" ui/tailwind.css ui/theme.css` 가 둘 다 0 이어야 한다. 매 실행 다시 읽으므로 CSS 는 재시작 없이 반영.
