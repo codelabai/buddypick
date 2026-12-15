@@ -8,7 +8,7 @@ from __future__ import annotations
 import streamlit as st
 
 from bp_client import PERSONAS, do_login, health, local_report, ss, today_of
-from bp_components import (avatar_img, brand, esc, icon, id_card, kdate, metro_line, pill, policy_tag, ring, route_badge, route_cards,
+from bp_components import (avatar_img, brand, esc, icon, totop, id_card, kdate, metro_line, pill, policy_tag, ring, route_badge, route_cards,
                            show, stamp, tbl, unsplash)
 from bp_shell import system_popover
 
@@ -180,4 +180,5 @@ def footer() -> None:
     show("<div class='border-0 border-t border-solid border-line bg-white px-5 py-10'><div class='mx-auto flex max-w-site flex-wrap items-center justify-between gap-6'>"
          f"{brand(32, sub='가람소프트 신입 온보딩 버디')}"
          "<div class='text-[.78rem] leading-relaxed text-sub'>모든 회사·인물·데이터는 교육용 가상 데이터입니다 · 로그인은 화면 서버가 PKCE 흐름을 대신 수행하는 데모 방식<br>"
-         "사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard·Paperlogy(눈누) · Outfit·JetBrains Mono·Gaegu(Google Fonts)</div></div></div>")
+         "사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard·Paperlogy(눈누) · Outfit·JetBrains Mono·Gaegu(Google Fonts)</div>"
+         f"{totop()}</div></div>")
