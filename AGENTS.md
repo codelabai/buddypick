@@ -8,7 +8,7 @@
 - 가상환경: `py -3.11 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt` (`run.bat` 이 처음 한 번 해 준다)
 - 실행: `run.bat` 또는 `.venv/Scripts/python -m streamlit run ui/app.py --server.port 8501` — 인가 서버(:8021)·API(:8020)는 화면이 자동으로 띄운다
   (boot_api, `app/` 코드 해시가 다르면 그 포트의 서버를 **죽이고** 재기동). 8501 이 다른 프로젝트에 쓰이고 있으면 `--server.port` 만 바꾸면 된다.
-- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest -q` (75개, 약 37초 — pgserver 설치 시 실제 Postgres 왕복 포함. 없으면 72 pass + 3 skip, 약 10초)
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest -q` (76개, 약 60초 — pgserver 설치 시 실제 Postgres 왕복·끊김 복구 포함. 없으면 pgserver 테스트만 skip)
 - 린트: `.venv/Scripts/python -m pyflakes ui app eval tests`
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` — 시간 수치만 바뀌었으면 커밋하지 말 것
 - 계정(비밀번호 demo1234): kim.new 김모란(개발·사원·수습) · lee.sales 이오리(영업·선임·정규) · hong.lead 홍기흥(개발·팀장) · park.hr 박미금(인사팀, step-up 으로 hr:admin)
@@ -40,7 +40,7 @@
 - 권한은 저장소와 무관하게 같아야 한다: 벡터는 '보이는 청크 ID'를 ANY 조건으로, 그래프는 '보이는 근거 ID'를 Cypher 매개변수로 넘긴다. 두 경로의 hits 가 같은 것을 실DB(pgserver) 테스트로 고정했다.
 - 노드·관계는 scope 속성(NEO4J_SCOPE 기본 buddypick)을 달고 동기화·질의 모두 scope 안에서만 — 무료 AuraDB 1개를 6개 프로젝트가 나눠 쓴다. 전체 삭제(MATCH (n) DETACH DELETE n) 금지.
 - neo4j 질의 결과는 인메모리 위상·관계 순서로 재정렬해 두 경로 출력이 같다 — 테스트가 실제 색인으로 일치를 검증. Neo4j 실서버 왕복은 미검증(테스트는 가짜 드라이버).
-- dead 플래그: 한 번 실패한 저장소는 프로세스 재시작까지 쓰지 않는다 — 매 질문마다 2초 타임아웃을 기다리지 않게.
+- dead 플래그: 한 번 실패한 저장소는 프로세스 재시작까지 쓰지 않는다 — 매 질문마다 2초 타임아웃을 기다리지 않게. 단 pgvector 는 연결이 끊긴 경우(Neon 유휴 정지)만 한 번 재접속해 보고, 그것도 실패하면 dead. pgvector 연결은 autocommit — 아니면 `SELECT 1` 이 연 트랜잭션 안에서 transaction() 이 세이브포인트가 돼 스키마·싱크가 커밋되지 않았다(2026-12-16 수정).
 - pgserver 는 requirements.txt 에 넣지 않는다(테스트 전용 선택 설치, cafepick 과 같은 원칙): `pip install pgserver==0.1.4`
 - settings 는 frozen dataclass — 테스트에서 바꿀 때는 object.__setattr__ 우회 후 반드시 원복.
 - conftest 가 REDIS_URL·BUDDY_DATABASE_URL·DATABASE_URL·NEO4J_* 를 빈 값으로 고정한다 — 사용자 .env 에 실제 DB 가 있어도 테스트는 인메모리 경로.

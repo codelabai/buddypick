@@ -37,7 +37,7 @@ def connect(database_url: str | None = None):
         return None
     try:
         import psycopg
-        conn = psycopg.connect(url, connect_timeout=2)
+        conn = psycopg.connect(url, connect_timeout=2, autocommit=True)   # 자동 커밋이 아니면 SELECT 1 이 연 트랜잭션 안에서 transaction() 이 세이브포인트가 돼 싱크가 커밋되지 않는다
         conn.execute("SELECT 1")
         return conn
     except Exception as e:
@@ -51,7 +51,7 @@ def open_store(database_url: str | None = None, dim: int = 768) -> "PgVectorStor
     if conn is None:
         return None
     try:
-        store = PgVectorStore(conn, dim)
+        store = PgVectorStore(conn, dim, database_url)
         store.ensure_schema()
         return store
     except Exception as e:
@@ -66,13 +66,15 @@ def open_store(database_url: str | None = None, dim: int = 768) -> "PgVectorStor
 class PgVectorStore:
     """청크 임베딩을 pgvector 에 두고 코사인 거리로 검색한다.
 
-    한 번이라도 질의가 실패하면 dead 플래그를 세우고 이후에는 쓰지 않는다 — 죽은 연결로
-    매 질문마다 2초씩 기다리는 것보다 인메모리로 내려가는 편이 낫다. 재접속은 서버 재시작 때.
+    질의가 실패했는데 연결이 끊긴 것이면(Neon 은 유휴 시 컴퓨트를 멈추며 연결을 끊는다) 한 번 다시 접속해 재시도한다.
+    재접속도 실패하거나 끊김이 아닌 오류면 dead 플래그를 세우고 이후에는 쓰지 않는다 — 죽은 연결로
+    매 질문마다 2초씩 기다리는 것보다 인메모리로 내려가는 편이 낫다. 그다음 재접속은 서버 재시작 때.
     """
 
-    def __init__(self, conn, dim: int):
+    def __init__(self, conn, dim: int, database_url: str | None = None):
         self.conn = conn
         self.dim = dim
+        self.database_url = database_url
         self.dead = False
 
     @property
@@ -116,11 +118,23 @@ class PgVectorStore:
             raise RuntimeError("pgvector store is dead")
         if not allowed_ids:
             return []
-        try:
-            rows = self.conn.execute(
+        def go():
+            return self.conn.execute(
                 f"SELECT chunk_id, 1 - (embedding <=> %s::vector) AS sim FROM {TABLE} WHERE chunk_id = ANY(%s) "
                 f"ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s",
                 (self._lit(query_vec), allowed_ids, self._lit(query_vec), limit)).fetchall()
+        try:
+            try:
+                rows = go()
+            except Exception:
+                if not self.conn.closed:
+                    raise
+                conn = connect(self.database_url)
+                if conn is None:
+                    raise
+                self.conn = conn
+                log.info(json_event("pg_reconnected"))
+                rows = go()
             return [(r[0], float(r[1])) for r in rows]
         except Exception as e:
             self.dead = True

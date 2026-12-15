@@ -118,3 +118,13 @@ def test_auto_wiring_failure_keeps_memory(index):
         assert index.vector_store is None
     finally:
         object.__setattr__(settings, "database_url", "")
+
+
+def test_search_reconnects_after_server_drops_connection(store, pg_uri):
+    """Neon 이 유휴 컴퓨트를 멈추며 연결을 끊어도 한 번 다시 접속해 pgvector 검색을 이어 간다(영구 메모리 강등 방지)."""
+    import psycopg
+    store.sync([("A", [1.0] + [0.0] * 767), ("B", [0.0, 1.0] + [0.0] * 766)])
+    with psycopg.connect(pg_uri, autocommit=True) as c:
+        c.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND datname = current_database()")
+    assert [cid for cid, _ in store.search([1.0] + [0.0] * 767, ["A", "B"], 10)] == ["A", "B"]
+    assert store.dead is False
