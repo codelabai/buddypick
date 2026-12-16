@@ -32,7 +32,7 @@ class Settings:
     database_url: str = field(default_factory=lambda: _env("BUDDY_DATABASE_URL") or _env("DATABASE_URL"))
     # Neo4j 절차 그래프 (Day019). 세 값이 모두 있을 때만 AuraDB 등 실제 Neo4j 에 동기화·질의한다.
     neo4j_uri: str = field(default_factory=lambda: _env("NEO4J_URI"))
-    neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USER"))
+    neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USERNAME") or _env("NEO4J_USER"))  # Aura 자격 증명 파일은 NEO4J_USERNAME
     neo4j_password: str = field(default_factory=lambda: _env("NEO4J_PASSWORD"))
     # 공유 AuraDB 에서 이 프로젝트 그래프를 가리는 scope (무료 인스턴스는 DB 가 하나라 프로젝트별로 나눠 쓴다)
     neo4j_scope: str = field(default_factory=lambda: _env("NEO4J_SCOPE", "buddypick"))
