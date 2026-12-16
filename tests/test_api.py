@@ -46,6 +46,7 @@ def test_stepup_hr_admin(client, auth):
     kim = next(n for n in ok["newbies"] if n["user"] == "kim.new")
     assert kim["day_n"] == 49 and kim["next"] == "개발 서버 접근 신청" and any(a["user"] == "kim.new" for a in ok["activity"])
     assert kim["overdue"] == ["개발 서버 접근 신청"]   # 마감 D+21 이 지난 과제 — 인사팀이 먼저 챙길 신입
+    assert isinstance(ok["auth"], list)   # 인가 서버가 남긴 로그인·권한 상승 기록도 함께 본다
 
 
 def test_documents_by_attributes(client, auth):

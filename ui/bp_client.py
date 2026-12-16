@@ -18,6 +18,10 @@ AS_URL = os.getenv("AS_URL", "http://127.0.0.1:8021")
 REDIRECT_URI = "http://localhost:8501/callback"
 CLIENT_ID = "buddypick-ui"
 RESOURCE = os.getenv("RESOURCE_URI", "https://buddypick.local/api")
+# 시연 모드: 켜면 로그인 화면에 시연 계정(사원증) 목록이 보인다. 상용 구조를 보려면 DEMO_LOGIN=0 — 아이디·비밀번호 폼만 남는다
+DEMO = os.getenv("DEMO_LOGIN", "1") != "0"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo1234")
+LOCK_HINT = "5회 연속 실패 시 5분 잠금"
 
 ss = st.session_state
 
@@ -50,7 +54,7 @@ QUICK = {
                 "근태 기록 대신 찍어줄 방법 있어?"],
 }
 DEFAULTS = {"token": None, "user": None, "oauth": None, "messages": [], "last": None, "pending": None, "glossary": None,
-            "audit_try": False, "flash": None}
+            "audit_try": False, "flash": None, "base": None}
 
 
 def init_state() -> None:
@@ -65,11 +69,17 @@ def logout(flash: str | None = None) -> None:
 
 
 def api(method: str, path: str, **kw) -> httpx.Response:
-    """Bearer 토큰을 붙여 API 를 부른다. 토큰이 만료돼 401 이 오면 세션을 비우고 사원증 선택 화면으로 돌아간다."""
+    """Bearer 토큰을 붙여 API 를 부른다. 토큰이 만료돼 401 이 오면 세션을 비우고 로그인 화면으로 돌아간다.
+    권한 상승 토큰(10분)이 끝난 것이면 로그아웃하지 않고 로그인 때 받은 기본 토큰으로 돌아가 한 번 더 부른다."""
     headers = {"Authorization": f"Bearer {ss.token}"} if ss.token else {}
     r = httpx.request(method, f"{API}{path}", headers=headers, timeout=60, **kw)
+    if r.status_code == 401 and ss.token and ss.base:
+        ss.token, ss.oauth = ss.base
+        ss.base = None
+        st.toast("권한 상승(10분)이 끝나 기본 권한으로 돌아왔어요", icon=":material/lock_clock:")
+        return api(method, path, **kw)
     if r.status_code == 401 and ss.token:
-        logout("로그인이 만료됐어요. 사원증을 다시 태그해 주세요.")
+        logout("로그인이 만료됐어요. 다시 로그인해 주세요.")
         st.rerun()
     return r
 
@@ -121,7 +131,7 @@ def oauth_login(username: str, password: str, scope: str) -> dict:
         "username": username, "password": password})
     if r.status_code != 302:
         d = r.json().get("detail", {})
-        raise PermissionError(f"{d.get('error')}: {d.get('error_description')}" if isinstance(d, dict) else str(d))
+        raise PermissionError(d.get("error_description") or d.get("error") if isinstance(d, dict) else str(d))
     loc = httpx.URL(r.headers["location"])
     if loc.params.get("state") != state:
         raise PermissionError("state 불일치 — CSRF 가능성으로 중단")
@@ -143,26 +153,33 @@ def oauth_login(username: str, password: str, scope: str) -> dict:
                      **{k: access.get(k) for k in ("emp_no", "division", "dept", "grade", "status", "hire_date")}}}
 
 
-def do_login(username: str, scope: str, password: str = "demo1234") -> None:
+def login(username: str, password: str) -> bool:
+    """로그인: scope 를 비워 인가받으면 인가 서버가 속성별 기본 로그인 scope 를 준다(화면이 사용자의 부서를 미리 알 필요가 없다).
+    시연 사원증 버튼도 시연 비밀번호로 이 경로를 그대로 탄다."""
+    if not username or not password:
+        st.error("아이디와 비밀번호를 입력하세요")
+        return False
     try:
-        res = oauth_login(username, password, scope)
-    except (PermissionError, httpx.HTTPError) as e:
+        res = oauth_login(username, password, "")
+    except (PermissionError, httpx.HTTPError, KeyError) as e:
         st.error(f"로그인 실패 — {e}")
-        return
+        return False
     logout()
     ss.token, ss.user, ss.oauth = res["token"], res["user"], {"steps": res["steps"], "scope": res["scope"]}
-    st.rerun()
+    return True
 
 
-def step_up(scope: str) -> None:
-    """403 insufficient_scope 힌트의 scope 를 더해 인가 서버에 다시 요청한다(Day016). 인사팀이 아니면 인가 서버가 거절한다."""
+def step_up(scope: str, password: str) -> bool:
+    """권한 상승(Day016): 비밀번호를 다시 입력받아 403 힌트의 scope 를 더한 토큰을 새로 받는다. 이 토큰은 10분만 유효하다.
+    로그인해 둔 화면을 다른 사람이 쓰더라도 민감 권한은 받지 못한다. 인사팀이 아니면 인가 서버가 거절한다."""
     try:
-        res = oauth_login(ss.user["username"], "demo1234", " ".join(sorted(set(scope.split()) | {"openid", "kb:read"})))
-    except PermissionError as e:
-        st.error(f"인가 서버가 거절했어요 — {e}. (인사팀이 아니라 scope 상한 밖이에요)")
-        return
+        res = oauth_login(ss.user["username"], password, " ".join(sorted(set(scope.split()) | {"openid", "kb:read"})))
+    except (PermissionError, httpx.HTTPError) as e:
+        st.error(f"권한 상승 실패 — {e}")
+        return False
+    ss.base = ss.base or (ss.token, ss.oauth)   # 10분이 지나면 이 기본 토큰으로 돌아간다
     ss.token, ss.oauth = res["token"], {"steps": res["steps"], "scope": res["scope"]}
-    st.rerun()
+    return True
 
 
 def stream_chat(question: str):

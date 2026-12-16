@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 # 테스트는 항상 모의 LLM 으로 — 환경에 키가 있어도 실제 모델을 부르지 않는다(결과가 결정적이어야 한다).
 # load_dotenv 는 이미 있는 환경 변수를 덮지 않으므로, app 을 import 하기 전에 빈 값으로 고정한다.
@@ -8,6 +9,7 @@ for _k in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
 for _k in ("REDIS_URL", "BUDDY_DATABASE_URL", "DATABASE_URL", "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"):
     os.environ[_k] = ""
 
+os.environ["STATE_DIR"] = tempfile.mkdtemp(prefix="auth-test-")  # 로그인 감사 기록을 저장소 data/state 에 남기지 않게
 os.environ.setdefault("BUDDY_TODAY", "2027-04-20")  # 날짜 계산 테스트를 고정 — app 을 import 하기 전에 정한다
 
 from urllib.parse import parse_qs, urlparse

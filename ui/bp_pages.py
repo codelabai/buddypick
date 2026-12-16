@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from bp_client import api, persona, ss, step_up
+from bp_client import DEMO, DEMO_PASSWORD, api, persona, ss, step_up
 from bp_components import (PHASES, ROUTES, avatar_img, callout, card_head, empty_state, esc, fmt_badge, gauge, icon, kpi, kpis,
                            phase_index, pill, policy_tag, ring, route_badge, show, stamp, tbl)
 
@@ -255,12 +255,32 @@ def hr_card() -> None:
                                       .dt.strftime("%m-%d %H:%M:%S"))
                 st.dataframe(act.rename(columns={"user": "사용자", "turns": "대화 수", "refused": "거절", "recent_questions": "최근 질문",
                                                  "last_active": "마지막 활동(KST)"}), hide_index=True, width="stretch")
+            auth_table(d.get("auth", []))
         elif r.status_code == 403:
             need = (r.json().get("detail") or {}).get("scope") or "hr:admin"
             show(callout("lock", "권한이 더 필요해요 · 403 insufficient_scope",
                          f"필요한 scope: <code>{esc(need)}</code><div class='mt-1 break-all font-mono text-[.7rem] text-sub'>"
                          f"WWW-Authenticate: {esc(r.headers.get('www-authenticate', '')[:150])}…</div>"))
-            if st.button("권한 상승 요청 (step-up)", type="primary", icon=":material/verified_user:"):
-                step_up(need)
+            extra = " ".join(sorted(set(need.split()) - set(ss.oauth["scope"].split()))) or need   # 이번에 더 받는 scope
+            with st.form("stepup"):
+                pw = st.text_input(f"비밀번호 다시 입력 — {extra} 권한 상승(10분 유효)", type="password",
+                                   placeholder=f"시연 모드 비밀번호 {DEMO_PASSWORD}" if DEMO else "")
+                sent = st.form_submit_button(f"권한 상승 ({extra})", type="primary", icon=":material/verified_user:")
+            if sent and step_up(need, pw):
+                st.rerun()
         else:
             show(callout("info", f"조회 실패 · {r.status_code}", esc(r.text[:200])))
+
+
+AUTH_EVENT = {"login": ("로그인", "brand"), "step_up": ("권한 상승", "grape"), "login_failed": ("실패", "honey"), "login_locked": ("잠금 중 시도", "coral")}
+
+
+def auth_table(rows: list[dict]) -> None:
+    """인가 서버가 남긴 로그인·권한 상승 기록(비밀번호·토큰은 남기지 않는다)."""
+    show("<div class='mt-4 mb-1 text-[.86rem] font-bold text-ink'>로그인 · 권한 상승 기록 <span class='text-[.74rem] font-medium text-sub'>· 인가 서버</span></div>")
+    if not rows:
+        show("<div class='text-[.8rem] text-sub'>아직 기록이 없어요.</div>")
+        return
+    show(tbl(["시각", "아이디", "이벤트", "내용"], [
+        [esc(x["ts"]), esc(x["user"]), pill(*AUTH_EVENT.get(x["event"], (x["event"], "gray"))),
+         esc(x.get("scope", "")) + (pill("이번 실패로 잠김", "coral") if x.get("locked") else "")] for x in rows[:60]]))

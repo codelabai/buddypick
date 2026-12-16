@@ -41,6 +41,11 @@ class Settings:
     # 오늘 날짜. 화면·API 는 실제 오늘을 쓰고, 테스트·평가는 BUDDY_TODAY=2027-04-20 으로 고정해 결과가 날짜에 흔들리지 않게 한다
     today: dt.date = field(default_factory=lambda: dt.date.fromisoformat(_env("BUDDY_TODAY")) if _env("BUDDY_TODAY")
                            else dt.date.today())
+    # 로그인 보호(Day010 제한 · Day016 step-up) — 연속 실패가 이만큼이면 그 아이디를 잠근다. 시연 비밀번호는 환경 변수로 바꾼다.
+    login_max_fails: int = field(default_factory=lambda: int(_env("LOGIN_MAX_FAILS", "5")))
+    login_lock_sec: int = field(default_factory=lambda: int(_env("LOGIN_LOCK_SEC", "300")))
+    demo_password: str = field(default_factory=lambda: _env("DEMO_PASSWORD", "demo1234"))
+    state_dir: Path = field(default_factory=lambda: Path(_env("STATE_DIR") or ROOT / "data" / "state"))  # 로그인 감사 기록(git 무시)
     # 토큰 버킷 (Day010): 순간 10회까지 허용, 이후 초당 0.5회씩 충전
     bucket_capacity: int = 10
     bucket_refill_per_sec: float = 0.5

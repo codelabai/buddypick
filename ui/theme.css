@@ -135,7 +135,8 @@ code{font-family:"JetBrains Mono",Consolas,monospace!important;font-size:.8em!im
 #gate,#line,#routes,#abac,#pipeline,#quality{scroll-margin-top:70px}
 .st-key-gate [data-testid="stHorizontalBlock"]{gap:1.1rem}
 .st-key-directlogin{padding:0 var(--wrap) 24px!important}
-.st-key-directlogin [data-testid="stExpander"]{max-width:560px}
+.st-key-directlogin [data-testid="stElementContainer"],.st-key-directlogin [data-testid="stForm"]{max-width:560px;width:100%;margin-left:auto;margin-right:auto}
+.st-key-directlogin [data-testid="stForm"],.st-key-card_hr [data-testid="stForm"]{background:#fff;border:1px solid var(--line)!important;border-radius:16px;padding:14px 16px 8px}
 .bp-sec{padding:64px var(--wrap)}
 .bp-step{position:relative}
 .bp-step::after{content:"";position:absolute;top:30px;right:-14px;width:12px;height:12px;border-top:2px solid var(--line);border-right:2px solid var(--line);transform:rotate(45deg)}
@@ -236,6 +237,22 @@ abbr.term{text-decoration:none;border-bottom:2px dotted var(--brand);cursor:help
   .st-key-gate [data-testid="stColumn"]{flex:1 1 calc(50% - 1.1rem)!important;min-width:calc(50% - 1.1rem)!important}
   .bp-step::after{display:none}
 }
+/* 모바일 상단바: 로고와 시스템 상태 버튼을 한 줄에, 상태 세부 정보는 햄버거 메뉴처럼 왼쪽에서 밀려 나오는 서랍으로 */
+.bp-sys-hint{display:none}
+@keyframes bp-drawer{from{translate:-104% 0}to{translate:0 0}}
+@media (max-width:640px){
+  .st-key-pubnav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:10px!important}
+  .st-key-pubnav [data-testid="stColumn"]{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+  .st-key-pubnav [data-testid="stColumn"]:has(.st-key-sys_ok),.st-key-pubnav [data-testid="stColumn"]:has(.st-key-sys_warn){flex:0 0 auto!important}
+  .st-key-pubnav [data-testid="stPopoverButton"]{min-height:36px;padding:0 12px!important}
+  .st-key-pubnav [data-testid="stPopoverButton"] p{font-size:.78rem}
+  [data-testid="stPopoverBody"]:has(.bp-sys){transform:none!important;left:0!important;top:0!important;height:100dvh;max-height:none!important;
+    width:min(86vw,340px)!important;min-width:0!important;max-width:none!important;overflow-y:auto;border-radius:0 22px 22px 0!important;border-left:0!important;
+    padding-top:max(18px,env(safe-area-inset-top))!important;box-shadow:0 0 0 100vmax rgba(14,26,43,.38),24px 0 60px -24px rgba(14,26,43,.5)!important;
+    animation:bp-drawer .34s cubic-bezier(.22,.8,.3,1) both}
+  .bp-sys-hint{display:inline}
+}
+@media (max-width:640px) and (prefers-reduced-motion:reduce){[data-testid="stPopoverBody"]:has(.bp-sys){animation:none}}
 @media (max-width:640px){
   .st-key-shell{padding:12px 12px 32px!important}
   .st-key-topbar{padding:8px 12px!important}

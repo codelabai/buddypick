@@ -35,7 +35,8 @@ def system_popover(h: dict) -> None:
                 ("fa-vector-square", "벡터 저장소", True, h.get("vector_store") or "-"),
                 ("fa-diagram-project", "절차 그래프", bool(g), f"과제 {g.get('tasks', 0)} · 관계 {g.get('edges', 0)} · {h.get('graph_store', '-')}"),
                 ("fa-clock-rotate-left", "대화 기록", True, h.get("memory") or "-")]
-        show("<div class='mb-2 text-[.95rem] font-extrabold text-ink'>시스템 상태</div>" + "".join(
+        show("<div class='bp-sys mb-2 flex items-center justify-between gap-2'><span class='text-[.95rem] font-extrabold text-ink'>시스템 상태</span>"
+             "<span class='bp-sys-hint text-[.72rem] text-muted'>바깥을 누르면 닫혀요</span></div>" + "".join(
             f"<div class='flex items-center justify-between gap-3 border-0 border-b border-dashed border-line py-2'>"
             f"<div class='flex items-center gap-2.5'><span class='text-muted'>{icon(ico)}</span><div><div class='text-[.84rem] font-bold text-ink'>{label}</div>"
             f"<div class='text-[.72rem] text-sub'>{esc(sub)}</div></div></div>{pill('정상' if state else '대체 동작', 'brand' if state else 'honey')}</div>"

@@ -28,6 +28,7 @@ from .config import ROOT, settings
 from .domain import Principal
 from .ingest.index import KnowledgeIndex
 from .search.retriever import search
+from .security import authlog
 from .security.aserver import USERS, principal
 from .security.ratelimit import TokenBucket
 from .security.tokens import TokenError, User, verify
@@ -312,7 +313,8 @@ def hr_onboarding(user: User = Depends(require("hr:admin")), s: RagService = Dep
                      "progress": o["progress"], "done": o["done"], "total": o["total"],
                      "overdue": [t["name"] for t in o["timeline"] if t["overdue"]],
                      "next": next((t["name"] for t in o["timeline"] if t["status"] == "open"), None)})
-    return {"hr": user.username, "newbies": rows, "activity": s.store.all_activity(), "cache": s.cache.stats()}
+    return {"hr": user.username, "newbies": rows, "activity": s.store.all_activity(), "cache": s.cache.stats(),
+            "auth": authlog.recent()}  # 로그인·권한 상승 기록(인가 서버가 남긴 파일)
 
 
 @app.get("/history")

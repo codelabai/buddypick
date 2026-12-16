@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from bp_client import PERSONAS, do_login, health, local_report, ss, today_of
+from bp_client import DEMO, DEMO_PASSWORD, LOCK_HINT, PERSONAS, health, local_report, login, ss, today_of
 from bp_components import (avatar_img, brand, esc, icon, totop, id_card, kdate, metro_line, pill, policy_tag, ring, route_badge, route_cards,
                            show, stamp, tbl, unsplash)
 from bp_shell import system_popover
@@ -98,28 +98,39 @@ def hero(today, docs: int) -> None:
 
 
 def gate() -> None:
+    """개찰구: 아이디·비밀번호 로그인(OAuth 2.1 인가 코드 + PKCE). 시연 모드(DEMO_LOGIN, 기본 켜짐)에서만 시연 사원증 목록이 보이고,
+    태그 버튼도 시연 비밀번호로 같은 로그인 경로를 탄다. DEMO_LOGIN=0 이면 상용 화면처럼 로그인 폼만 남는다."""
     with st.container(key="gate"):
+        head = ("개찰구 — 사원증을 태그하고 출근하세요", "같은 질문도 사원증의 <b class='text-ink'>본부·직급·고용 상태</b>에 따라 보이는 문서와 답이 달라져요. "
+                "사원증 속성이 곧 토큰 클레임이고, 토큰 클레임이 곧 권한이에요. "
+                f"지금은 <b class='text-ink'>시연 모드</b>라 사원증으로 바로 들어가요(비밀번호 {esc(DEMO_PASSWORD)}).") if DEMO else \
+               ("개찰구 — 사내 계정으로 로그인하세요", "본부·직급·고용 상태에 따라 보이는 문서와 답이 달라져요. 인사 원장의 속성이 곧 토큰 클레임이에요.")
         show("<div id='gate' class='mx-auto mb-2 max-w-3xl text-center'>"
              f"<div class='bp-eyebrow justify-center'>{icon('fa-id-badge')}TAG YOUR BADGE</div>"
-             "<div class='bp-title mt-2 text-[1.6rem] md:text-[2rem]'>개찰구 — 사원증을 태그하고 출근하세요</div>"
-             "<p class='mb-0 mt-3 text-[.95rem] leading-relaxed text-sub'>같은 질문도 사원증의 <b class='text-ink'>본부·직급·고용 상태</b>에 따라 보이는 문서와 답이 달라져요. "
-             "사원증 속성이 곧 토큰 클레임이고, 토큰 클레임이 곧 권한이에요.</p></div>")
+             f"<div class='bp-title mt-2 text-[1.6rem] md:text-[2rem]'>{head[0]}</div>"
+             f"<p class='mb-0 mt-3 text-[.95rem] leading-relaxed text-sub'>{head[1]}</p></div>")
         if ss.flash:
             st.info(ss.flash, icon=":material/schedule:")
             ss.flash = None
-        cols = st.columns(4)
-        for col, p in zip(cols, PERSONAS):
-            with col, st.container(key=f"person_{p['avatar']}"):
-                show(id_card(p))
-                if st.button(f"{p['name']}(으)로 태그", key=p["username"], type="primary", width="stretch", icon=":material/badge:"):
-                    do_login(p["username"], "openid kb:read")
-    with st.container(key="directlogin"), st.expander("직접 로그인 · OAuth 2.1 인가 코드 + PKCE", icon=":material/key:"):
+        if DEMO:
+            cols = st.columns(4)
+            for col, p in zip(cols, PERSONAS):
+                with col, st.container(key=f"person_{p['avatar']}"):
+                    show(id_card(p))
+                    if st.button(f"{p['name']}(으)로 태그", key=p["username"], type="primary", width="stretch", icon=":material/badge:") \
+                            and login(p["username"], DEMO_PASSWORD):
+                        st.rerun()
+    with st.container(key="directlogin"):
+        show(f"<div class='mb-1 flex items-center gap-2 text-[.9rem] font-bold text-ink'>{icon('fa-key', 'text-brand')}"
+             "계정으로 로그인 <span class='text-[.76rem] font-medium text-sub'>· OAuth 2.1 인가 코드 + PKCE</span></div>")
         with st.form("login"):
-            u = st.text_input("아이디", "kim.new")
-            pw = st.text_input("비밀번호", "demo1234", type="password")
-            sc = st.text_input("요청 scope", "openid kb:read", help="hr:admin 은 인사팀(park.hr)만 받을 수 있어요(scope 상한)")
-            if st.form_submit_button("로그인", type="primary"):
-                do_login(u, sc, pw)
+            u = st.text_input("아이디", placeholder="kim.new")
+            pw = st.text_input("비밀번호", type="password")
+            if st.form_submit_button("로그인", type="primary", width="stretch") and login(u.strip(), pw):
+                st.rerun()
+        show(f"<div class='text-[.74rem] leading-relaxed text-sub'>{icon('fa-circle-info', 'text-muted')} 로그인 {LOCK_HINT} · "
+             "인사 현황 같은 민감한 권한은 비밀번호를 다시 입력해야 10분간 열려요"
+             + (" · 상용 화면에는 위 사원증 목록이 없어요(DEMO_LOGIN=0)" if DEMO else "") + "</div>")
 
 
 def abac() -> None:

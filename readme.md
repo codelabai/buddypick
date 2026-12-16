@@ -7,7 +7,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![HWP](https://img.shields.io/badge/HWP%205.0-binary%20parser-1e64c8?style=flat-square)
 ![ABAC](https://img.shields.io/badge/권한-ABAC%20(본부·직급·인사팀)-12a594?style=flat-square)
-![Tests](https://img.shields.io/badge/pytest-75%20passed-1f8a70?style=flat-square)
+![Tests](https://img.shields.io/badge/pytest-81%20passed-1f8a70?style=flat-square)
 
 > 가상 IT 회사 **가람소프트**의 신입사원이 취업규칙(HWP)·복리후생·IT 가이드·팀 업무 문서를 **자기 본부·직급·고용 상태에 맞게**
 > 찾아 출처와 함께 답을 받는 온보딩 챗봇 '버디'입니다. 연차·수습 종료일은 입사일로 계산하고, 자료에 없으면 물어볼 담당자를 연결합니다.
@@ -42,13 +42,15 @@
 
 | 골든셋 | Ragas 4지표 (게이트 0.85) | 정보 유출 | 개인정보 원문 | p95 | 테스트 |
 |---|---|---|---|---|---|
-| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **75 passed** |
+| **25 / 25** | 1.0 · 1.0 · 0.981 · 0.978 **전체 통과** | **0건** (탐침 8 + 골든셋) | **0건** | **10.2ms** | **81 passed** |
 
 Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대로 옮기기 때문입니다. 실제 LLM 을 연결하면 낮아질 수 있습니다.
 
 ---
 
 ## 2. 데모
+
+로그인은 아이디·비밀번호(OAuth 2.1 인가 코드 + PKCE)입니다. 시연 모드(기본, `DEMO_LOGIN=1`)에서는 로그인 화면의 사원증 4장으로 바로 들어갈 수 있고, `DEMO_LOGIN=0` 이면 로그인 폼만 보입니다. 연속 5회 실패하면 5분 잠기고, `hr:admin` 권한 상승은 비밀번호를 다시 입력해야 10분간 열립니다.
 
 ### 같은 질문, 다른 사원증
 
@@ -83,7 +85,7 @@ Faithfulness·Answer relevancy 1.0 은 모의 모델이 출처 문장을 그대�
 | **이오리** | 데이터 엔지니어 | 수집·파싱 | **HWP 5.0 바이너리 파서·작성기**, HWPX·DOCX·CSV 파서, 구역 권한 매니페스트, 마스킹 | `app/ingest/` `data/` |
 | **박미금** | 검색 엔지니어 | 검색·권한 | **ABAC 정책 언어**, 권한 선필터 하이브리드 검색·리랭킹, 절차 그래프 | `app/domain.py` `app/search/` `app/graph/` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증 | 속성 클레임 OAuth 2.1+PKCE+OIDC, hr:admin step-up, 개인화 도구 5종, 체크리스트 API | `app/main.py` `app/security/` `app/answer/tools.py` |
-| **최강남** | 프론트엔드 · QA | 화면·평가 | '온보딩 메트로' UI(노선 안내판·개찰구 로그인·세로 노선도·결재 도장, Tailwind 반응형), Ragas·비교 실험, pytest 75개 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가 | '온보딩 메트로' UI(노선 안내판·개찰구 로그인·세로 노선도·결재 도장, Tailwind 반응형), Ragas·비교 실험, pytest 81개 | `ui/` `eval/` `tests/` |
 
 ---
 
@@ -239,8 +241,8 @@ sequenceDiagram
 ## 9. 테스트 방법과 결과
 
 ```bat
-.venv\Scripts\python -m pytest -q        :: 75 passed (약 37초 — pgserver 설치 시 실제 Postgres 왕복 포함,
-                                          :: 없으면 72 passed + 3 skipped, 약 10초)
+.venv\Scripts\python -m pytest -q        :: 81 passed (약 37초 — pgserver 설치 시 실제 Postgres 왕복 포함,
+                                          :: 없으면 77 passed + 4 skipped, 약 15초)
 .venv\Scripts\python -m eval.run_eval    :: 골든셋·Ragas·유출·비교 → eval/report.md
 ```
 
@@ -250,7 +252,7 @@ sequenceDiagram
 | `test_search_graph.py` | 정책 파싱·평가, 사람별 문서 수(11·11·13·15), 문서 안 구역 권한, 선필터, 리랭킹, 그래프 채널, 선행 과제 사슬, 과제 상태 |
 | `test_answer.py` | 연차·수습·자격 계산, 속성별 다른 답, 절차 경로, 마감일, 담당자·핸드오프, 거부 3종, 멀티턴, 인용·숫자 검증, 사용자별 캐시 |
 | `test_api.py` | 인증 실패 6종, PRM, hr:admin step-up, 속성별 문서함, 체크리스트 잠금(409), 팀장 전용 팀 현황, SSE·WebSocket, 토큰 버킷 |
-| `test_oauth.py` | PKCE 전체 흐름(속성 클레임), nonce·aud, 코드 재사용, scope 상한(인사팀만 hr:admin) |
+| `test_oauth.py` | PKCE 전체 흐름(속성 클레임), nonce·aud, 코드 재사용, scope 상한(인사팀만 hr:admin), 로그인 잠금·실패 횟수 초기화·계정별 솔트·기본 scope·step-up 10분 토큰과 감사 기록 |
 | `test_eval.py` | 골든셋 25/25·품질 게이트·유출 0·평가자 보정 |
 | `test_pgstore.py` | pgvector 동기화·권한 필터 검색·인메모리 경로와 hits 일치·죽은 저장소 대체·자동 연결. 실DB 왕복은 pgserver 설치 시에만(없으면 skip) |
 | `test_neo4jstore.py` | Neo4j 동기화 MERGE 구성·근거 필터 전달·메모리 순서 일치·장애 시 인메모리 대체(가짜 드라이버 — 실서버 왕복 미검증) |
@@ -282,6 +284,8 @@ sequenceDiagram
 | LLM08 벡터·임베딩 약점 | 권한을 검색 **전에** 적용 — 순위·점수로 존재가 새지 않음. 그래프도 보이는 근거 관계만 따라감 |
 | LLM09 잘못된 정보 | 인용 무결성 + 숫자 일치 검사, 근거 없으면 거절하고 담당자 연결, 법률 판단 거부 |
 | 인증 | RS256 + JWKS, aud 검증(confused deputy), PKCE S256, 1회용 60초 코드, nonce |
+| 무차별 대입·계정 탈취 | 계정별 솔트 PBKDF2, 연속 5회 실패 시 5분 잠금(429 + Retry-After), 없는 아이디도 같은 시간 해시 | `test_lockout_after_repeated_failures` |
+| 열어 둔 화면에서 민감 권한 사용 | `hr:admin` 권한 상승은 비밀번호 재입력 + 10분 토큰, 로그인·실패·잠금·권한 상승 감사 기록 | `test_step_up_token_is_short_lived_and_audited` |
 
 ---
 
@@ -342,7 +346,7 @@ buddypick/
 │  └─ main.py              FastAPI                                          (홍기흥)
 ├─ data/                   make_data.py · hwp_writer.py(CFB+레코드) · manifest.json · raw/   (이오리)
 ├─ eval/                   golden 25 · ragas_lite · compare · run_eval       (최강남·김모란)
-├─ tests/                  56개                                              (최강남)
+├─ tests/                  81개                                              (최강남)
 ├─ ui/                     app.py(부팅·라우터) · bp_public(랜딩) · bp_shell(셸·채팅) · bp_pages(메뉴)
 │                          bp_client(API·OAuth·SSE) · bp_components · theme.css · tailwind.* · assets/   (최강남)
 └─ docs/                   00 Day 매핑 · 01~06 단계 문서 · images/
