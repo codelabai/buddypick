@@ -121,16 +121,19 @@ def gate() -> None:
                             and login(p["username"], DEMO_PASSWORD):
                         st.rerun()
     with st.container(key="directlogin"):
-        show(f"<div class='mb-1 flex items-center gap-2 text-[.9rem] font-bold text-ink'>{icon('fa-key', 'text-brand')}"
-             "계정으로 로그인 <span class='text-[.76rem] font-medium text-sub'>· OAuth 2.1 인가 코드 + PKCE</span></div>")
-        with st.form("login"):
-            u = st.text_input("아이디", placeholder="kim.new")
-            pw = st.text_input("비밀번호", type="password")
-            if st.form_submit_button("로그인", type="primary", width="stretch") and login(u.strip(), pw):
-                st.rerun()
-        show(f"<div class='text-[.74rem] leading-relaxed text-sub'>{icon('fa-circle-info', 'text-muted')} 로그인 {LOCK_HINT} · "
-             "인사 현황 같은 민감한 권한은 비밀번호를 다시 입력해야 10분간 열려요"
-             + (" · 상용 화면에는 위 사원증 목록이 없어요(DEMO_LOGIN=0)" if DEMO else "") + "</div>")
+        # 시연 모드에서는 출입증(시연 계정)이 주된 입구라 폼은 접어 두고, 상용 모드(DEMO_LOGIN=0)에서는 폼이 유일한 입구라 펼친다
+        if not DEMO:
+            show(f"<div class='mb-1 flex items-center gap-2 text-[.9rem] font-bold text-ink'>{icon('fa-key', 'text-brand')}"
+                 "계정으로 로그인 <span class='text-[.76rem] font-medium text-sub'>· OAuth 2.1 인가 코드 + PKCE</span></div>")
+        with st.expander("계정으로 로그인 · OAuth 2.1 인가 코드 + PKCE", icon=":material/key:") if DEMO else st.container():
+            with st.form("login"):
+                u = st.text_input("아이디", placeholder="kim.new")
+                pw = st.text_input("비밀번호", type="password")
+                if st.form_submit_button("로그인", type="primary", width="stretch") and login(u.strip(), pw):
+                    st.rerun()
+            show(f"<div class='text-[.74rem] leading-relaxed text-sub'>{icon('fa-circle-info', 'text-muted')} 로그인 {LOCK_HINT} · "
+                 "인사 현황 같은 민감한 권한은 비밀번호를 다시 입력해야 10분간 열려요"
+                 + (" · 상용 화면에는 위 사원증 목록이 없어요(DEMO_LOGIN=0)" if DEMO else "") + "</div>")
 
 
 def abac() -> None:

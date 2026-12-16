@@ -137,7 +137,8 @@ div[data-testid="stPopoverBody"]{box-shadow:0 24px 60px -20px rgba(16,24,40,.35)
 #gate,#line,#routes,#abac,#pipeline,#quality{scroll-margin-top:70px}
 .st-key-gate [data-testid="stHorizontalBlock"]{gap:1.1rem}
 .st-key-directlogin{padding:0 var(--wrap) 24px!important}
-.st-key-directlogin [data-testid="stElementContainer"],.st-key-directlogin [data-testid="stForm"]{max-width:560px;width:100%;margin-left:auto;margin-right:auto}
+.st-key-directlogin [data-testid="stElementContainer"],.st-key-directlogin [data-testid="stForm"],.st-key-directlogin [data-testid="stExpander"]{max-width:560px;width:100%;margin-left:auto;margin-right:auto}
+.st-key-directlogin [data-testid="stExpander"] [data-testid="stForm"]{border:0!important;padding:0;background:transparent}
 .st-key-directlogin [data-testid="stForm"],.st-key-card_hr [data-testid="stForm"]{background:#fff;border:1px solid var(--line)!important;border-radius:16px;padding:14px 16px 8px}
 .bp-sec{padding:64px var(--wrap)}
 .bp-step{position:relative}
