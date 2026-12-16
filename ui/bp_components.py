@@ -54,6 +54,48 @@ TOTOP_JS = """<script id="totop-js">(() => {
 })();</script>"""
 
 
+# 모바일 시스템 상태 서랍(theme.css .bp-sys)을 닫을 때도 부드럽게. Streamlit 팝오버는 바깥을 누르는 순간 요소를 지워 CSS 로는 닫힘을 그릴 수 없다.
+# 그래서 서랍이 열려 있을 때 바깥 탭을 라이브러리보다 먼저(캡처 단계) 받아 막고, data-closing 으로 닫힘 애니메이션을 재생한 뒤 Esc 로 닫는다.
+# Streamlit 내부(팝오버가 Esc 로 닫힘)에 기대므로, Esc 로 안 닫히면 펼친 버튼을 다시 눌러 닫는다 — 최악이어도 지금처럼 바로 닫힌다.
+# 폰 폭(640px 이하)에서만, 모션 줄이기 설정이면 가로채지 않는다(바로 닫힘). 담긴 요소는 theme.css 가 숨긴다.
+DRAWER_JS = """<script id="drawer-js">(() => {
+  if (window.__bpDrawer) return; window.__bpDrawer = true;
+  const phone = window.matchMedia("(max-width: 640px)"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let bypass = false;
+  const openDrawer = () => document.querySelector('[data-testid="stPopoverBody"]:has(.bp-sys)');
+  const outside = (ev) => {
+    if (bypass || !phone.matches || calm.matches) return null;
+    const d = openDrawer();
+    return d && !d.contains(ev.target) ? d : null;
+  };
+  const close = (d) => {
+    if (d.dataset.closing) return;
+    d.dataset.closing = "1";
+    let fired = false;
+    const finish = () => {
+      if (fired) return; fired = true;
+      document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", code: "Escape", keyCode: 27, bubbles: true}));
+      setTimeout(() => {
+        if (!d.isConnected) return;
+        const btn = document.querySelector('[data-testid="stPopoverButton"][aria-expanded="true"]');
+        bypass = true; btn ? btn.click() : delete d.dataset.closing; bypass = false;
+      }, 300);
+    };
+    d.addEventListener("animationend", finish, {once: true});
+    setTimeout(finish, 450);
+  };
+  for (const type of ["pointerdown", "mousedown", "touchstart", "click"]) {
+    document.addEventListener(type, (ev) => {
+      const d = outside(ev);
+      if (!d) return;
+      ev.stopPropagation();
+      if (ev.cancelable) ev.preventDefault();
+      if (type === "pointerdown" || type === "touchstart") close(d);
+    }, {capture: true, passive: false});
+  }
+})();</script>"""
+
+
 def load_assets() -> None:
     """웹폰트·아이콘(@import) → 디자인 시스템(theme.css) → Tailwind 유틸리티. 스타일만 있는 st.html 은 공간을 차지하지 않는다."""
     faces = "".join(f"@font-face{{font-family:'Paperlogy';src:url('{NOONNU}/Paperlogy-{n}.woff2') format('woff2');font-weight:{w};font-display:swap}}"
@@ -62,6 +104,7 @@ def load_assets() -> None:
     st.html(UI / "theme.css")
     st.html(UI / "tailwind.css")
     st.html(TOTOP_JS, unsafe_allow_javascript=True)
+    st.html(DRAWER_JS, unsafe_allow_javascript=True)
 
 
 def totop() -> str:

@@ -48,7 +48,9 @@ code{font-family:"JetBrains Mono",Consolas,monospace!important;font-size:.8em!im
 [data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 [data-testid="stPopoverButton"]{border:1px solid var(--line)!important;background:#fff!important;border-radius:999px!important;min-height:40px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 [data-testid="stPopoverButton"] p{font-weight:700;font-size:.84rem;white-space:nowrap}
-[data-testid="stPopoverBody"]{border-radius:18px!important;border:1px solid var(--line)!important;box-shadow:0 24px 60px -20px rgba(16,24,40,.35)!important}
+[data-testid="stPopoverBody"]{border-radius:18px!important;border:1px solid var(--line)!important}
+/* 그림자는 !important 대신 특이도로 — 모바일 서랍이 그림자(배경 어둡게)를 애니메이션할 수 있게(애니메이션은 !important 를 못 이긴다) */
+div[data-testid="stPopoverBody"]{box-shadow:0 24px 60px -20px rgba(16,24,40,.35)}
 /* 계정 메뉴: 폭은 고정하고(로그인 경로를 펼쳐도 옆으로 늘지 않게) 아래로만 자란다. 화면보다 길면 안에서 스크롤 */
 [data-testid="stPopoverBody"]:has(.bp-acct){width:380px!important;min-width:0!important;max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 88px);overflow-y:auto}
 .bp-acct-steps b{white-space:nowrap}.bp-acct-steps div{min-width:0;overflow-wrap:anywhere}
@@ -239,7 +241,9 @@ abbr.term{text-decoration:none;border-bottom:2px dotted var(--brand);cursor:help
 }
 /* 모바일 상단바: 로고와 시스템 상태 버튼을 한 줄에, 상태 세부 정보는 햄버거 메뉴처럼 왼쪽에서 밀려 나오는 서랍으로 */
 .bp-sys-hint{display:none}
-@keyframes bp-drawer{from{translate:-104% 0}to{translate:0 0}}
+/* 열림·닫힘 모두 서랍은 밀려 나오고 들어가며, 뒤 화면을 가리는 어둠(100vmax 그림자)은 함께 짙어지고 옅어진다. 닫힘은 DRAWER_JS 가 data-closing 을 붙여 재생한다 */
+@keyframes bp-drawer{from{translate:-104% 0;box-shadow:0 0 0 100vmax rgba(14,26,43,0),24px 0 60px -24px rgba(14,26,43,0)}to{translate:0 0;box-shadow:0 0 0 100vmax rgba(14,26,43,.38),24px 0 60px -24px rgba(14,26,43,.5)}}
+@keyframes bp-drawer-out{from{translate:0 0;box-shadow:0 0 0 100vmax rgba(14,26,43,.38),24px 0 60px -24px rgba(14,26,43,.5)}to{translate:-104% 0;box-shadow:0 0 0 100vmax rgba(14,26,43,0),24px 0 60px -24px rgba(14,26,43,0)}}
 @media (max-width:640px){
   .st-key-pubnav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:10px!important}
   .st-key-pubnav [data-testid="stColumn"]{flex:1 1 auto!important;min-width:0!important;width:auto!important}
@@ -248,8 +252,9 @@ abbr.term{text-decoration:none;border-bottom:2px dotted var(--brand);cursor:help
   .st-key-pubnav [data-testid="stPopoverButton"] p{font-size:.78rem}
   [data-testid="stPopoverBody"]:has(.bp-sys){transform:none!important;left:0!important;top:0!important;height:100dvh;max-height:none!important;
     width:min(86vw,340px)!important;min-width:0!important;max-width:none!important;overflow-y:auto;border-radius:0 22px 22px 0!important;border-left:0!important;
-    padding-top:max(18px,env(safe-area-inset-top))!important;box-shadow:0 0 0 100vmax rgba(14,26,43,.38),24px 0 60px -24px rgba(14,26,43,.5)!important;
+    padding-top:max(18px,env(safe-area-inset-top))!important;box-shadow:0 0 0 100vmax rgba(14,26,43,.38),24px 0 60px -24px rgba(14,26,43,.5);
     animation:bp-drawer .34s cubic-bezier(.22,.8,.3,1) both}
+  [data-testid="stPopoverBody"]:has(.bp-sys)[data-closing]{animation:bp-drawer-out .26s cubic-bezier(.4,0,1,1) both;pointer-events:none}
   .bp-sys-hint{display:inline}
 }
 @media (max-width:640px) and (prefers-reduced-motion:reduce){[data-testid="stPopoverBody"]:has(.bp-sys){animation:none}}
@@ -260,7 +265,7 @@ abbr.term{text-decoration:none;border-bottom:2px dotted var(--brand);cursor:help
   .bp-sec{padding:44px var(--wrap)}
 }
 
-[data-testid="stElementContainer"]:has(#totop-js) { display: none; }
+[data-testid="stElementContainer"]:has(#totop-js), [data-testid="stElementContainer"]:has(#drawer-js) { display: none; }
 /* ---------- 맨 위로 — 메트로 출발역 표지 ---------- */
 .bp-top { appearance: none; -webkit-appearance: none; margin: 0; font: inherit; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease; padding: .4rem 1.1rem .4rem .4rem; border: 0; border-radius: 999px; background: #0E1A2B; color: #fff;
   font-family: "Pretendard Variable", sans-serif; box-shadow: 0 8px 18px -10px rgba(14, 26, 43, .7); }
