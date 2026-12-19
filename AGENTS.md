@@ -5,7 +5,7 @@
 
 ## 실행 · 검증
 
-- 가상환경: `py -3.11 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt` (`run.bat` 이 처음 한 번 해 준다)
+- 가상환경: `py -3.15 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt` (`run.bat` 이 처음 한 번 해 준다)
 - 실행: `run.bat` 또는 `.venv/Scripts/python -m streamlit run ui/app.py --server.port 8501` — 인가 서버(:8021)·API(:8020)는 화면이 자동으로 띄운다
   (boot_api, `app/` 코드 해시가 다르면 그 포트의 서버를 **죽이고** 재기동). 8501 이 다른 프로젝트에 쓰이고 있으면 `--server.port` 만 바꾸면 된다.
 - 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest -q` (81개, 약 60초 — pgserver 설치 시 실제 Postgres 왕복·끊김 복구 포함. 없으면 pgserver 테스트만 skip)
